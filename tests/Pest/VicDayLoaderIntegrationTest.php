@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
@@ -210,5 +211,31 @@ describe('hansard:load-vic', function () {
 
     it('leaves other states\' days alone', function () {
         expect($this->exit)->toBe(0);
+    });
+});
+
+describe('hansard:load-vic and import errors', function () {
+    beforeEach(function () {
+        $this->day = $this->directory . '/vic_legislative_assembly_debates/' . VIC_LOADER_DATE;
+        $this->errors = fn (): int => ImportError::where('hdate', VIC_LOADER_DATE)->where('major', VicChamber::LegislativeAssembly->major())->where('source', 'loader')->count();
+    });
+
+    describe('with a day that fails', function () {
+        it('records the error for that day', function () {
+            vic_loader_save_day($this->day, []);
+            Artisan::call('hansard:load-vic', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            vic_loader_save_day($this->day, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
+            ImportError::create(['hdate' => VIC_LOADER_DATE, 'major' => VicChamber::LegislativeAssembly->major(), 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-vic', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(0);
+        });
     });
 });

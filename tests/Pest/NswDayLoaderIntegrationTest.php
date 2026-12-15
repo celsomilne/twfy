@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswDay;
@@ -370,6 +371,31 @@ describe('hansard:load-nsw', function () {
 
         it('fails the command', function () {
             expect($this->exit)->toBe(1);
+        });
+    });
+});
+
+describe('hansard:load-nsw and import errors', function () {
+    beforeEach(function () {
+        $this->errors = fn (): int => ImportError::where('hdate', NSW_LOADER_DATE)->where('major', NswChamber::LegislativeAssembly->value)->where('source', 'loader')->count();
+        nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+    });
+
+    describe('with a day that fails', function () {
+        it('records the error for that day', function () {
+            File::put($this->directory . '/toc.xml', 'not xml');
+            Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            ImportError::create(['hdate' => NSW_LOADER_DATE, 'major' => NswChamber::LegislativeAssembly->value, 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(0);
         });
     });
 });

@@ -64,6 +64,7 @@ class ProofReport {
 
         // A day that failed before any of it loaded has errors and no rows, and still gets a row of its own.
         $errors = ImportError::query()
+          ->whereIn('major', array_keys(self::HOUSES))
           ->when($range !== null, fn ($query) => $query->whereBetween('hdate', $range))
           ->selectRaw('hdate, major, COUNT(*) AS error_count')
           ->groupBy('hdate', 'major');
@@ -207,6 +208,7 @@ class ProofReport {
 
         // A day with several errors, or errors from both stages, counts once.
         $errors = ImportError::query()
+          ->whereIn('major', array_keys(self::HOUSES))
           ->when($year !== null, fn ($query) => $query->whereBetween('hdate', self::dateRange($year, null)))
           ->selectRaw("$period AS period, COUNT(DISTINCT hdate, major) AS error_days")
           ->groupBy('period')

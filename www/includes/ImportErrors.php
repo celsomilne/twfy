@@ -10,8 +10,9 @@ use Sentry\State\Scope;
 /**
  * Errors found while importing a day of Hansard, recorded so the admin report can show which days had them.
  *
- * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php. Each stage
- * (the parser and the loader) records and clears only its own errors for a day.
+ * The parser calls this through scripts/record-import-error.php and scripts/record-import-success.php, and the federal
+ * and state loaders call it directly. Each stage (the parser and the loader) records and clears only its own errors
+ * for a day.
  */
 class ImportErrors {
 
@@ -41,6 +42,34 @@ class ImportErrors {
      */
     public static function clear(string $date, int $major, string $source): int {
         return ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->delete();
+    }
+
+    /**
+     * Records that the loader failed a day, replacing its earlier error for that day.
+     *
+     * Not being able to record it never stops a load, as the table may not exist yet on a server that has the new
+     * code before its migration, so that is only printed.
+     */
+    public static function loaderFailed(string $date, int $major, string $message): void {
+        try {
+            self::clear($date, $major, 'loader');
+            self::record($date, $major, 'loader', rtrim($message));
+        }
+        catch (\Throwable $error) {
+            fwrite(STDERR, 'Could not record the error in import_errors: ' . $error->getMessage() . "\n");
+        }
+    }
+
+    /**
+     * Clears the loader's earlier errors for a day that loaded. Not being able to is only printed, as above.
+     */
+    public static function loaderSucceeded(string $date, int $major): void {
+        try {
+            self::clear($date, $major, 'loader');
+        }
+        catch (\Throwable $error) {
+            fwrite(STDERR, 'Could not clear import_errors: ' . $error->getMessage() . "\n");
+        }
     }
 
     /**
