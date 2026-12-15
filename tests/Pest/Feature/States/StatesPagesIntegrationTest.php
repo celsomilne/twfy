@@ -189,7 +189,11 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
         });
 
-        it('links no house of those states', function () {
+        it('links both Western Australian member lists without offering debates', function () {
+            expect(($this->page)())->toContain('Members available', '/states/wa/assembly/members', '/states/wa/council/members');
+        });
+
+        it('disables debates where unavailable', function () {
             expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(7);
         });
 
