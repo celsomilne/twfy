@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Enums;
 
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\QldImport\QldChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\VicImport\VicChamber;
 
@@ -47,15 +48,15 @@ enum State: string {
      */
     public function houses(): array {
         return match ($this) {
-            self::NewSouthWales, self::Victoria, self::SouthAustralia => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
+            self::NewSouthWales, self::Victoria, self::Queensland, self::SouthAustralia => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
             self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
             self::Tasmania => ['House of Assembly', 'Legislative Council'],
-            self::Queensland, self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
+            self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
         };
     }
 
     /**
-     * Whether any of its debates are loaded, which for now is New South Wales, Victoria and South Australia.
+     * Whether any of its debates are loaded, which for now is New South Wales, Victoria, Queensland and South Australia.
      */
     public function isLoaded(): bool {
         return $this->chambers() !== [];
@@ -81,6 +82,7 @@ enum State: string {
         return match ($this) {
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
+            self::Queensland => QldChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
             default => [],
         };
@@ -117,6 +119,7 @@ enum State: string {
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
             self::SouthAustralia => 5000000,
+            self::Queensland => 7000000,
             default => throw new \LogicException("{$this->title()} has no members loaded"),
         };
     }
@@ -157,6 +160,7 @@ enum State: string {
         return match ($this) {
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
+            self::Queensland => 'Queensland Parliament',
             self::SouthAustralia => 'Parliament of South Australia',
             default => $this->title() . ' Parliament',
         };

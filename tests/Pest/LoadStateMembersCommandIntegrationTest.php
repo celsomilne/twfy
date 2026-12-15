@@ -117,7 +117,7 @@ describe('hansard:load-state-members', function () {
 
     describe('with a state it does not load', function () {
         it('fails', function () {
-            expect(Artisan::call('hansard:load-state-members', ['state' => 'qld', 'directory' => $this->directory]))->toBe(1);
+            expect(Artisan::call('hansard:load-state-members', ['state' => 'wa', 'directory' => $this->directory]))->toBe(1);
         });
     });
 });

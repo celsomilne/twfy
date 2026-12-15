@@ -207,7 +207,7 @@ describe('GET /states/vic/...', function () {
         });
 
         it('answers 404 for a state not loaded', function () {
-            expect(MemberPageStubs::get('/states/qld/assembly')->getStatusCode())->toBe(404);
+            expect(MemberPageStubs::get('/states/wa/assembly')->getStatusCode())->toBe(404);
         });
     });
 });
