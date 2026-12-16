@@ -16,6 +16,9 @@ require __DIR__ . '/vendor/autoload.php';
 if (is_file(__DIR__ . '/conf/general')) {
     require_once __DIR__ . '/conf/general';
 }
+// So the commands' errors, such as a state Hansard day that fails to load, reach Sentry as the legacy pages' do.
+require_once __DIR__ . '/www/includes/SentryInit.php';
+sentry_init_from_conf();
 
 $app = require_once __DIR__ . '/bootstrap/app.php';
 
