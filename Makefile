@@ -13,7 +13,7 @@ XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
 PARSER_PATH ?= ../openaustralia-parser
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all test-live install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -51,6 +51,7 @@ help:
 	@echo "  setup                               Install ubuntu packages required for development"
 	@echo "  test [TEST_ARGS=...]                Run PHPUnit tests"
 	@echo "  test-all [TEST_ARGS=...]            Run all PHPUnit tests including DB integration"
+	@echo "  test-live [LIVE_ARGS=...]           Run tests/Live against a site loaded with production's data (see docs/development.md)"
 	@echo "  test-coverage [TEST_ARGS=...]       Run all tests with code coverage reports"
 	@echo "  test-coverage-docker [TEST_ARGS=...] Run all tests with coverage in Docker (simplest method)"
 	@echo "  docker-test [TEST_ARGS=...]         Run all tests in the webhost container, against a migrated $(TEST_DB_NAME), with Elasticsearch"
@@ -336,6 +337,11 @@ test: vendor/autoload.php
 
 test-all: vendor/autoload.php
 	DB_HOST=$(TEST_DB_HOST) DB_USER=$(TEST_DB_USER) DB_PASSWORD=$(TEST_DB_PASSWORD) DB_NAME=$(TEST_DB_NAME) ELASTICSEARCH_TEST_URL=http://127.0.0.1:$(TWFY_ELASTICSEARCH_PORT) ./vendor/bin/pest $(TEST_ARGS)
+
+# Loads production's published data and live state Hansard into a MySQL container of its own, serves the site and runs
+# tests/Live against it. LIVE_ARGS="--refresh" fetches the data again, "--keep" leaves the site running.
+test-live: vendor/autoload.php
+	PARSER_PATH=$(PARSER_PATH) tests/Live/run.sh $(LIVE_ARGS)
 
 install-xdebug:
 	@if mise exec -- php -m | grep -Eq 'xdebug|pcov'; then \

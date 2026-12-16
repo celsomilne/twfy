@@ -2,6 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="tests/bootstrap.php"
+         defaultTestSuite="PHPUnit,Pest"
          colors="true">
     <php>
         <env name="DB_HOST" value="127.0.0.1"/>
@@ -16,9 +17,15 @@
         <testsuite name="PHPUnit">
             <directory>tests</directory>
             <exclude>tests/Pest</exclude>
+            <exclude>tests/Live</exclude>
         </testsuite>
         <testsuite name="Pest">
             <directory>tests/Pest</directory>
+        </testsuite>
+        <!-- Specs against a site loaded with production's data, which only `make test-live` runs
+             (tests/Live/run.sh). The default suites leave it out, so it runs only when named. -->
+        <testsuite name="Live">
+            <directory>tests/Live</directory>
         </testsuite>
     </testsuites>
     <source>

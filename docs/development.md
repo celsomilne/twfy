@@ -57,3 +57,37 @@ checkout (such as under `.claude/worktrees/`) picks up the main checkout's `.env
 `.envrc`. Services you rarely need from the host get a random port, which `make status` shows.
 To see what holds a port, use `ss -ltnp | grep 3306` (Linux) or `lsof -iTCP:3306 -sTCP:LISTEN` (macOS); a database
 server installed on the host is the usual culprit.
+
+## Testing against live data
+
+`make test-live` checks the site against real data before a pull request goes up. It is never run by CI, which has no
+network. It runs `tests/Live/run.sh`, which:
+
+1. starts a MySQL 8.4 container of its own, `twfy-live-mysql`, on 127.0.0.1:3317, with its data in memory, and migrates
+   it. The database name, user and password are `conf/general`'s, so that `search/index.pl` finds it too;
+2. loads the federal members and the latest sitting week of both houses from production's published XML at
+   [data.openaustralia.org.au](https://data.openaustralia.org.au/), with `scripts/importxml.php`;
+3. loads the members of every state the checkout knows (`State::chambers()`) from the parser's `data/<state>`;
+4. fetches the last 28 days of Hansard for the states in `LIVE_STATES` with the parser's `fetch-<state>.rb`, and loads
+   them. The default is `nsw vic`, as South Australia's fetcher needs Chrome;
+5. builds a Xapian index, when the Perl and PHP bindings are both installed (otherwise search uses MySQL);
+6. serves the site with `php -S` on 127.0.0.1:8317, through `tests/Live/Support/router.php`, which does what Apache's
+   rewrite rules do. `tests/Live/Support/settings.php` gives it the container's database and the index, and takes
+   everything else from `conf/general`;
+7. runs the specs in `tests/Live` (the `Live` suite in `phpunit.xml`, which the default suites leave out) against the
+   site over HTTP, then removes the container.
+
+Downloads are kept in `tmp/live` and used again on the next run. A failed step is named, with the end of its output.
+
+| Setting                          | Default                   |                                                         |
+|----------------------------------|---------------------------|---------------------------------------------------------|
+| `LIVE_ARGS="--refresh"`          |                           | fetch everything again                                  |
+| `LIVE_ARGS="--keep"`             |                           | leave the database and site running, to look around     |
+| `LIVE_STATES`                    | `nsw vic`                 | the states whose Hansard is fetched; `""` for none      |
+| `LIVE_DAYS`                      | 28                        | how many days of state Hansard                          |
+| `LIVE_DB_PORT`, `LIVE_HTTP_PORT` | 3317, 8317                | the database's and the site's ports on 127.0.0.1        |
+| `PARSER_PATH`                    | `../openaustralia-parser` | the parser checkout, which needs its gems installed     |
+
+The state specs cover each chamber `State::chambers()` returns, so a new state is tested once it loads. Add its seat
+counts to `LIVE_STATE_SEATS` in `tests/Live/StatesTest.php`. A chamber with nothing loaded, or an API call the checkout
+doesn't have, is skipped.
