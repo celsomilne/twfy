@@ -7,7 +7,15 @@
 include_once __DIR__ . "/searchengine.php";
 include_once __DIR__ . "/searchlog.php";
 
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\States\DayOutline;
+use OpenAustralia\TWFY\Support\StoredText;
 
 /**
  * The HANSARDLIST class and its children, DEBATELIST and WRANSLIST, display data about
@@ -1193,6 +1201,15 @@ class HANSARDLIST {
         // We'll cache (sub)section_ids here:
         $hansard_to_gid = [];
 
+        // Get the data for every gid from the database at once.
+        $rows_found = Hansard::query()
+          ->toBase()
+          ->join('epobject', 'hansard.epobject_id', '=', 'epobject.epobject_id')
+          ->whereIn('hansard.gid', $gids)
+          ->get(['hansard.gid', 'hansard.hdate', 'hansard.section_id', 'hansard.subsection_id', 'hansard.htype', 'hansard.major', 'hansard.speaker_id', 'hansard.hpos', 'hansard.proof', 'epobject.body'])
+          ->keyBy('gid');
+        $state = $this->_get_state_search_data($rows_found);
+
         // Cycle through each result, munge the data, get more, and put it all in $data.
         for ($n = 0; $n < count($gids); $n++) {
             $gid = $gids[$n];
@@ -1205,22 +1222,12 @@ class HANSARDLIST {
                 }
             }
 
-            // Get the data for the gid from the database.
-            $rows_found = Hansard::query()
-              ->toBase()
-              ->join('epobject', 'hansard.epobject_id', '=', 'epobject.epobject_id')
-              ->where('hansard.gid', $gid)
-              ->get(['hansard.gid', 'hansard.hdate', 'hansard.section_id', 'hansard.subsection_id', 'hansard.htype', 'hansard.major', 'hansard.speaker_id', 'hansard.hpos', 'hansard.proof', 'epobject.body']);
-
-            if ($rows_found->count() > 1) {
-                $PAGE->error_message("Got more than one row getting data for $gid");
-            }
-            if ($rows_found->isEmpty()) {
+            if (!$rows_found->has($gid)) {
                 // This error message is totally spurious, so don't show it
                 // $PAGE->error_message("Unexpected missing gid $gid while searching");.
                 continue;
             }
-            $found = $rows_found->first();
+            $found = $rows_found[$gid];
 
             $itemdata = [];
 
@@ -1276,6 +1283,13 @@ class HANSARDLIST {
                 'section_id' => $itemdata['section_id'],
                 'subsection_id' => $itemdata['subsection_id']
             ];
+
+            // A state parliament's item, with what it sits under and who said it fetched with the others.
+            $chamber = State::chamberForMajor((int) $itemdata['major']);
+            if ($chamber !== null) {
+                $rows[] = array_merge($itemdata, $this->_get_state_search_item($chamber, $itemdata, $state));
+                continue;
+            }
 
             // We append the query onto the end of the URL as variable 's'
             // so we can highlight them on the debate/wrans list page.
@@ -1344,6 +1358,76 @@ class HANSARDLIST {
         $data['rows'] = $rows;
 
         return $data;
+    }
+
+    /**
+     * The headings and speakers of the state parliaments' items among some search results, each fetched once.
+     *
+     * @param \Illuminate\Support\Collection<string, object> $found
+     *   The results' hansard rows.
+     *
+     * @return array{headings: \Illuminate\Support\Collection<int, string>, speakers: \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member>}
+     *   The headings' text by epobject_id, and the speakers by member_id.
+     */
+    public function _get_state_search_data(Collection $found): array {
+        $items = $found->filter(fn (object $row): bool => State::chamberForMajor((int) $row->major) !== null);
+        $headings = $items->pluck('section_id')->merge($items->pluck('subsection_id'))->filter()->unique();
+
+        return [
+            'headings' => Epobject::whereIn('epobject_id', $headings)->pluck('body', 'epobject_id'),
+            'speakers' => Member::whereIn('member_id', $items->pluck('speaker_id')->filter()->unique())->get()->keyBy('member_id'),
+        ];
+    }
+
+    /**
+     * Where a state parliament's search result links to, the headings it sits under and who said it.
+     *
+     * @param \OpenAustralia\TWFY\Parliament\StateChamber $chamber
+     *   The chamber it was said in.
+     * @param array<string, mixed> $itemdata
+     *   The result so far.
+     * @param array{headings: \Illuminate\Support\Collection<int, string>, speakers: \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member>} $state
+     *   What _get_state_search_data() fetched.
+     *
+     * @return array<string, mixed>
+     *   The result's listurl and parent, its speaker when it has one, and its body.
+     */
+    public function _get_state_search_item(StateChamber $chamber, array $itemdata, array $state): array {
+        $heading = fn (int $id): string => e(StoredText::plain((string) ($state['headings'][$id] ?? '')));
+        $topic = (int) (explode('.', $itemdata['gid'])[1] ?? 0);
+        $result = [
+            'listurl' => DayOutline::topicUrl($chamber, Carbon::parse($itemdata['hdate']), $topic) . '#' . $itemdata['gid'],
+            'body' => $itemdata['body'],
+        ];
+
+        if ($itemdata['htype'] == 10) {
+            // A heading is its own title.
+            $parent = $result['body'];
+            $result['body'] = '';
+        } else {
+            $parent = $heading($itemdata['section_id']);
+            if ($itemdata['subsection_id'] && $itemdata['section_id'] != $itemdata['subsection_id']) {
+                $parent .= ': ' . $heading($itemdata['subsection_id']);
+            }
+        }
+        $result['parent'] = ['body' => e($chamber->title()) . ' &#8212; ' . $parent];
+
+        $speaker = $state['speakers'][$itemdata['speaker_id']] ?? null;
+        if ($speaker !== null) {
+            $result['speaker'] = [
+                'member_id' => $speaker->member_id,
+                'title' => $speaker->title,
+                'first_name' => $speaker->first_name,
+                'last_name' => $speaker->last_name,
+                'house' => $speaker->house,
+                'constituency' => $speaker->constituency,
+                'party' => $speaker->party,
+                'person_id' => $speaker->person_id,
+                'url' => $speaker->profile_url,
+            ];
+        }
+
+        return $result;
     }
 
     /**
