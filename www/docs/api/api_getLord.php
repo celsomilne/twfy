@@ -35,7 +35,9 @@ function _api_getLord_row($row) {
     if (isset($parties[$row['party']])) {
         $row['party'] = $parties[$row['party']];
     }
-    $row = array_map('html_entity_decode', $row);
+    // A column can be NULL, such as created_at on a member the XML import added. PHP 8 turns that into "" with a
+    // deprecation, which production ignores, so it stays "".
+    $row = array_map(fn ($value) => html_entity_decode((string) $value), $row);
     return $row;
 }
 
