@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../www/includes/easyparliament/hansardlist.php';
 require_once __DIR__ . '/../../www/docs/api/api_functions.php';
 require_once __DIR__ . '/../../www/docs/api/api_getDebates.php';
 require_once __DIR__ . '/../../www/docs/api/api_getStateMember.php';
+require_once __DIR__ . '/../../www/includes/lib_filter.php';
 
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Features\UserFeatures;
@@ -42,6 +43,23 @@ function api_states_call(array $query, callable $call): array {
     }
 
     return ['status' => $status, 'json' => json_decode($body, true)];
+}
+
+/**
+ * Sets the globals a search reads, as init.php makes them: the input filter and the page, whose headings don't matter here.
+ */
+function api_states_search_globals(): void {
+    $GLOBALS['filter'] = new lib_filter();
+    $GLOBALS['PAGE'] = new class {
+
+        /**
+         *
+         */
+        public function __call(string $name, array $arguments): mixed {
+            return null;
+        }
+
+    };
 }
 
 /**
@@ -235,8 +253,30 @@ describe('getDebates', function () {
     });
 
     describe('for a state chamber with a search', function () {
-        it('answers 400', function () {
-            expect(api_states_debates(['search' => 'bill'])['status'])->toBe(400);
+        beforeEach(function () {
+            api_states_search_globals();
+        });
+
+        afterEach(function () {
+            unset($GLOBALS['filter'], $GLOBALS['PAGE']);
+        });
+
+        it('searches only that chamber', function () {
+            expect(api_states_debates(['search' => 'bill'])['json']['info']['s'])->toBe('bill section:nswla');
+        });
+    });
+
+    describe('for a state chamber with a person', function () {
+        beforeEach(function () {
+            api_states_search_globals();
+        });
+
+        afterEach(function () {
+            unset($GLOBALS['filter'], $GLOBALS['PAGE']);
+        });
+
+        it('searches their speeches there', function () {
+            expect(api_states_debates(['person' => '3000123'])['json']['info']['s'])->toBe('speaker:3000123 section:nswla');
         });
     });
 

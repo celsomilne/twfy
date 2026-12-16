@@ -49,7 +49,7 @@ function api_getDebates_front() {
 
     <?php if ($states) { ?>
     <h4>State parliaments</h4>
-    <p>For a state parliament chamber, use date, gid or year. Searching, and fetching by person, do not cover state debates yet.
+    <p>For a state parliament chamber, use date, gid, year, search or person.
     Items have the same fields as federal ones. Their <kbd>listurl</kbd> links to the topic on our state parliament pages, and the <kbd>url</kbd> a year gives is the address of a sitting day without its date.
     A speaker's <kbd>person_id</kbd> works with getStateMember.</p>
     <?php } ?>
@@ -179,7 +179,11 @@ function _api_getDebates_state(StateChamber $chamber): void {
     if ($d = get_http_var('date')) {
         _api_getDebates_state_date($chamber, $d);
     } elseif (get_http_var('search') || get_http_var('person')) {
-        api_error('Searching state parliament debates is not available yet.');
+        _api_getHansard_search([
+            's' => get_http_var('search'),
+            'pid' => get_http_var('person'),
+            'type' => basename($chamber->gidPrefix()),
+        ]);
     } elseif ($gid = get_http_var('gid')) {
         _api_getDebates_state_gid($chamber, $gid);
     } elseif ($y = get_http_var('year')) {
