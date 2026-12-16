@@ -113,7 +113,8 @@ function _api_getHansard_search($array) {
     }
 
     global $SEARCHENGINE;
-    $SEARCHENGINE = new SEARCHENGINE($search);
+    // A key's owner may have State parliaments before the site does.
+    $SEARCHENGINE = new SEARCHENGINE($search, api_state_parliaments_enabled());
     // $query_desc_short = $SEARCHENGINE->query_description_short();
     $pagenum = get_http_var('page');
     $args = [
