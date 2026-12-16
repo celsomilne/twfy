@@ -12,6 +12,7 @@ use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\PostcodeLookup;
 
 beforeAll(fn () => LiveSite::prepare());
 
@@ -24,17 +25,60 @@ beforeEach(function () {
     $this->person = (string) Member::where('member_id', $speech->speaker_id)->value('person_id');
     preg_match('/\p{L}{6,}/u', strip_tags(Epobject::where('epobject_id', $speech->subsection_id)->value('body')), $word);
     $this->word = $word[0];
+    // A sitting member of each house, a postcode in the member's division, and the Senate's latest day and a speech in it.
+    $this->member = Member::where('house', 1)->where('left_house', '9999-12-31')->orderBy('member_id')->first();
+    $this->senator = Member::where('house', 2)->where('left_house', '9999-12-31')->orderBy('member_id')->first();
+    $this->postcode = (string) PostcodeLookup::where('name', $this->member->constituency)->min('postcode');
+    $this->senateDay = LiveSite::latestDay(101);
+    $gid = Hansard::query()->toBase()->where('major', 101)->where('hdate', $this->senateDay)
+      ->where('htype', HansardType::Speech->value)->orderBy('hpos')->value('gid');
+    $this->senateGid = substr((string) $gid, strrpos((string) $gid, '/') + 1);
+});
+
+// The members and the latest sitting week are loaded from what production publishes, so these calls must give
+// production's own answer, apart from what LiveSite::comparable() leaves out.
+describe('answers as production does', function () {
+    it('answers :dataset', function (string $method, array $params) {
+        $answer = LiveSite::api($method, $params);
+        // An error or nothing, given by both, would pass without checking anything.
+        expect($answer)->not->toBeEmpty()->not->toHaveKey('error')
+            ->and(LiveSite::comparable($answer))->toBe(LiveSite::comparable(LiveSite::production($method, $params)));
+    })->with([
+        'getRepresentative by id' => ['getRepresentative', fn () => ['id' => (string) $this->member->person_id]],
+        'getRepresentative by division' => ['getRepresentative', fn () => ['division' => $this->member->constituency]],
+        'getRepresentatives by postcode' => ['getRepresentatives', fn () => ['postcode' => $this->postcode]],
+        'getRepresentatives by party' => ['getRepresentatives', fn () => ['party' => $this->member->party]],
+        'getRepresentatives by search' => ['getRepresentatives', fn () => ['search' => $this->member->last_name]],
+        'getSenator by id' => ['getSenator', fn () => ['id' => (string) $this->senator->person_id]],
+        'getSenators by party' => ['getSenators', fn () => ['party' => $this->senator->party]],
+        'getSenators by state' => ['getSenators', fn () => ['state' => $this->senator->constituency]],
+        'getSenators by search' => ['getSenators', fn () => ['search' => $this->senator->last_name]],
+        'getDivisions by postcode' => ['getDivisions', fn () => ['postcode' => $this->postcode]],
+        "getDebates for the House's latest day" => ['getDebates', fn () => ['type' => 'representatives', 'date' => $this->day]],
+        "getDebates for the Senate's latest day" => ['getDebates', fn () => ['type' => 'senate', 'date' => $this->senateDay]],
+        'getDebates for a Senate speech' => ['getDebates', fn () => ['type' => 'senate', 'gid' => $this->senateGid]],
+    ]);
 });
 
 describe('getRepresentatives', function () {
     it('lists every sitting member', function () {
         expect(LiveSite::api('getRepresentatives'))->toHaveCount(LiveSite::sittingInPublishedFile('representatives.xml'));
     });
+
+    it('lists every member sitting on a past date', function () {
+        expect(LiveSite::api('getRepresentatives', ['date' => '2012-06-01']))
+            ->toHaveCount(LiveSite::sittingInPublishedFile('representatives.xml', '2012-06-01'));
+    });
 });
 
 describe('getSenators', function () {
     it('lists every sitting senator', function () {
         expect(LiveSite::api('getSenators'))->toHaveCount(LiveSite::sittingInPublishedFile('senators.xml'));
+    });
+
+    it('lists every senator sitting on a past date', function () {
+        expect(LiveSite::api('getSenators', ['date' => '2012-06-01']))
+            ->toHaveCount(LiveSite::sittingInPublishedFile('senators.xml', '2012-06-01'));
     });
 });
 

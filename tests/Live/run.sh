@@ -95,7 +95,7 @@ fi
 # shellcheck source=/dev/null
 source ../shlib/deployfns
 read_conf conf/general
-export DB_HOST="127.0.0.1:$DB_PORT" DB_USER DB_PASSWORD DB_NAME
+export DB_HOST="127.0.0.1:$DB_PORT" DB_USER DB_PASSWORD DB_NAME LIVE_DB_PORT="$DB_PORT"
 
 # The states whose members and debates this checkout can load.
 # shellcheck disable=SC2016
@@ -148,6 +148,21 @@ for file in divisions people representatives senators ministers; do
 done
 RAWDATA="$CACHE/" PWMEMBERS="$CACHE/members/" DB_HOST=127.0.0.1 DB_PORT="$DB_PORT" \
     quietly php scripts/importxml.php --members --all
+
+step "loading postcodes from $PARSER/data/postcodes.csv"
+# What the parser's postcodes.rb does on production, without the Ruby setup it needs to reach this database.
+# shellcheck disable=SC2016
+quietly php -r '
+    $db = new PDO("mysql:host=127.0.0.1;port=" . getenv("LIVE_DB_PORT") . ";dbname=" . getenv("DB_NAME"), getenv("DB_USER"), getenv("DB_PASSWORD"));
+    $rows = array_slice(array_map("str_getcsv", file($argv[1], FILE_IGNORE_NEW_LINES)), 1);
+    $db->beginTransaction();
+    $db->exec("DELETE FROM postcode_lookup");
+    $insert = $db->prepare("INSERT INTO postcode_lookup (postcode, name) VALUES (?, ?)");
+    foreach ($rows as [$postcode, $name]) {
+        $insert->execute([$postcode, $name]);
+    }
+    $db->commit();
+' "$PARSER/data/postcodes.csv"
 
 step "loading the latest federal sitting week from $DATA_URL"
 download "$DATA_URL/scrapedxml/representatives_debates/" "$CACHE/representatives_debates.html"
