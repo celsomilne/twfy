@@ -16,6 +16,20 @@ enum WaChamber: int implements StateChamber {
     case LegislativeCouncil = 702;
 
     /**
+     * The chamber the Parliament's Hansard gives this house code: lh for the Assembly and uh for the Council.
+     *
+     * @throws \InvalidArgumentException
+     *   When no chamber has the code.
+     */
+    public static function fromHouseCode(string $code): self {
+        return match ($code) {
+            'lh' => self::LegislativeAssembly,
+            'uh' => self::LegislativeCouncil,
+            default => throw new \InvalidArgumentException("Unknown Western Australian house code '$code'"),
+        };
+    }
+
+    /**
      * The chamber whose members are stored under a member.house number, or null for any other house.
      */
     public static function fromHouse(int $house): ?self {
