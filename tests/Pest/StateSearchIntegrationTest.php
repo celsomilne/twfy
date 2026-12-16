@@ -129,7 +129,7 @@ describe('SEARCHENGINE::majors()', function () {
 
         it('adds every loaded state chamber', function () {
             expect(array_diff((new SEARCHENGINE('zebra'))->majors(), [1, 2, 3, 4, 5, 6, 7, 8, 101, 104]))
-              ->toEqualCanonicalizing([201, 202, 301, 302, 401, 402]);
+              ->toEqualCanonicalizing([201, 202, 301, 302, 401, 402, 701, 702]);
         });
 
         it('leaves them out when told to, for alerts', function () {
