@@ -1105,8 +1105,9 @@ class HANSARDLIST {
 
         // Allows us to specify how many results we want
         // Mainly for glossary term adding.
-        if (isset($args['num']) && $args['num']) {
-            $results_per_page = $args['num'];
+        // Xapian's get_mset() refuses strings, and the API passes num as one.
+        if (isset($args['num']) && (int) $args['num'] > 0) {
+            $results_per_page = (int) $args['num'];
         } else {
             $results_per_page = 20;
         }
@@ -1118,7 +1119,7 @@ class HANSARDLIST {
 
         // What page are we on?
         if (isset($args['p']) && is_numeric($args['p'])) {
-            $page = $args['p'];
+            $page = (int) $args['p'];
         } else {
             $page = 1;
         }

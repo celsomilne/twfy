@@ -29,6 +29,11 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
     private mixed $previousSearchEngine = null;
 
     /**
+     * The arguments the stand-in search engine's run_search() was given.
+     */
+    private array $runSearchArgs = [];
+
+    /**
      *
      */
     protected function setUp(): void {
@@ -52,7 +57,7 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
     /**
      * Search the loader for one stored item, with a search engine that returns just that item.
      */
-    private function search(int $id, int $htype): array {
+    private function search(int $id, int $htype, array $args = []): array {
         // The legacy list code reads these globals and the shared mysqli connection, so set up both.
         global $hansardmajors, $SEARCHENGINE;
         include __DIR__ . '/../www/includes/dbtypes.php';
@@ -71,12 +76,13 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
             'proof' => true,
         ]);
 
-        $SEARCHENGINE = new class($gid) {
+        $runSearchArgs = &$this->runSearchArgs;
+        $SEARCHENGINE = new class($gid, $runSearchArgs) {
 
             /**
              *
              */
-            public function __construct(private string $gid) {
+            public function __construct(private string $gid, private array &$runSearchArgs) {
             }
 
             /**
@@ -96,7 +102,8 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
             /**
              *
              */
-            public function run_search(int $first_result, int $results_per_page, string $sort_order): void {
+            public function run_search(mixed $first_result, mixed $results_per_page, string $sort_order): void {
+                $this->runSearchArgs = [$first_result, $results_per_page];
             }
 
             /**
@@ -130,7 +137,7 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
         };
 
         // 'pop' stops the loader logging the query.
-        return (new DEBATELIST())->_get_data_by_search(['s' => 'budget', 'pop' => 1]);
+        return (new DEBATELIST())->_get_data_by_search(['s' => 'budget', 'pop' => 1] + $args);
     }
 
     /**
@@ -185,6 +192,15 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
         $this->assertStringContainsString('"hpos":"5"', $json);
         $this->assertStringContainsString('"htype":"10"', $json);
         $this->assertStringContainsString('"proof":true', $json);
+    }
+
+    /**
+     * The API passes num and page as strings, and Xapian's get_mset() fails on a string.
+     */
+    public function test_search_pages_with_integers_from_string_arguments(): void {
+        $this->search(900215, 10, ['num' => '5', 'p' => '3']);
+
+        $this->assertSame([10, 5], $this->runSearchArgs);
     }
 
 }
