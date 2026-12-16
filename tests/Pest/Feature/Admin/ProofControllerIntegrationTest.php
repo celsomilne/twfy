@@ -11,6 +11,8 @@ require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
 use OpenAustralia\TWFY\Admin\ProofController;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\SaImport\SaChamber;
 
 uses(AdminControllerTestCase::class);
 
@@ -196,6 +198,45 @@ describe('ProofController::year() days with errors', function () {
 
     it('has no second errors column in the months table', function () {
         expect(proof_page($this, 'year', ['year' => '2026']))->not->toContain('Errors</th>');
+    });
+});
+
+describe('ProofController::year() state parliament days', function () {
+    beforeEach(function () {
+        proof_page_row(996101, '2026-03-04', NswChamber::LegislativeAssembly->major(), true);
+        ImportErrors::record('2026-03-05', SaChamber::LegislativeCouncil->major(), 'loader', 'Could not parse');
+        $this->html = proof_page($this, 'year', ['year' => '2026', 'month' => '3']);
+    });
+
+    it('names the chamber', function () {
+        expect($this->html)->toContain('New South Wales Legislative Assembly');
+    });
+
+    it('links the day to its debates', function () {
+        expect($this->html)->toContain('href="/states/nsw/assembly/2026-03-04"');
+    });
+
+    it('links a day to its errors', function () {
+        expect($this->html)->toContain('href="/admin/proof_errors.php?date=2026-03-05&amp;house=sa-council"');
+    });
+});
+
+describe('ProofController::errors() for a state chamber', function () {
+    beforeEach(function () {
+        ImportErrors::record('2026-03-05', SaChamber::LegislativeCouncil->major(), 'loader', 'Could not parse');
+        $this->html = proof_page($this, 'errors', ['date' => '2026-03-05', 'house' => 'sa-council']);
+    });
+
+    it('names the day and chamber', function () {
+        expect($this->html)->toContain('Import errors for 2026-03-05, South Australian Legislative Council');
+    });
+
+    it('shows the message', function () {
+        expect($this->html)->toContain('Could not parse');
+    });
+
+    it('links no federal files', function () {
+        expect($this->html)->not->toContain('data.openaustralia.org.au');
     });
 });
 

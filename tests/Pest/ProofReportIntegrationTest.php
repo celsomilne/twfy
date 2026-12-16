@@ -10,7 +10,10 @@ require_once __DIR__ . '/../bootstrap.php';
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\ImportError;
+use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\ProofReport;
+use OpenAustralia\TWFY\SaImport\SaChamber;
+use OpenAustralia\TWFY\VicImport\VicChamber;
 
 uses(TransactionalTestCase::class);
 
@@ -55,7 +58,7 @@ describe('ProofReport::days()', function () {
     });
 
     it('omits other houses', function () {
-        ImportError::create(['hdate' => '2026-03-03', 'major' => 201, 'source' => 'loader', 'message' => 'A state day']);
+        ImportError::create(['hdate' => '2026-03-03', 'major' => 3, 'source' => 'loader', 'message' => 'A written answers day']);
 
         expect(array_unique(array_column(ProofReport::days(), 'major')))->toBe([1, 101]);
     });
@@ -139,7 +142,7 @@ describe('Import errors in the counts', function () {
     });
 
     it('leaves out errors in other houses', function () {
-        ImportError::create(['hdate' => '2025-03-03', 'major' => 201, 'source' => 'loader', 'message' => 'A state day']);
+        ImportError::create(['hdate' => '2025-03-03', 'major' => 3, 'source' => 'loader', 'message' => 'A written answers day']);
 
         expect(array_column(ProofReport::years(), null, 'year')[2025]['errors'])->toBe(0);
     });
@@ -168,6 +171,40 @@ describe('Import errors in the counts', function () {
         proof_report_row(990003, '2026-03-05', 1, false);
 
         expect(array_column(ProofReport::months(2026), null, 'month')[3])->toMatchArray(['proof' => 1, 'final' => 1, 'errors' => 2, 'total' => 4]);
+    });
+});
+
+describe('ProofReport with state parliament days', function () {
+    beforeEach(function () {
+        proof_report_row(996001, '2026-04-01', NswChamber::LegislativeAssembly->major(), true);
+        ImportErrors::record('2026-04-02', VicChamber::LegislativeCouncil->major(), 'loader', 'Could not parse');
+        ImportErrors::record('2026-04-03', 3, 'loader', 'Not a house we hold');
+    });
+
+    it('lists a state day', function () {
+        expect(array_column(ProofReport::days(2026, 4), 'major'))->toContain(201);
+    });
+
+    it('lists a state day with only errors', function () {
+        expect(array_column(ProofReport::days(2026, 4), 'major'))->toContain(302);
+    });
+
+    it('leaves out errors for other houses', function () {
+        expect(array_column(ProofReport::days(2026, 4), 'major'))->not->toContain(3);
+    });
+
+    it('counts state days in the month', function () {
+        expect(array_column(ProofReport::months(2026), null, 'month')[4])->toMatchArray(['proof' => 1, 'total' => 2, 'errors' => 1]);
+    });
+});
+
+describe('ProofReport::houses()', function () {
+    it('names the federal houses', function () {
+        expect(ProofReport::houses()[101])->toBe('Senate');
+    });
+
+    it('names each state chamber', function () {
+        expect(ProofReport::houses()[SaChamber::HouseOfAssembly->major()])->toBe('South Australian House of Assembly');
     });
 });
 
