@@ -184,10 +184,10 @@ function api_front_page($error = '') {
     <ol style="font-size:130%">
         <li>
             <?php if ($THEUSER->loggedin()) { ?>
-                <a href="key">Get an API key (or view stats of existing keys)</a>.
+                <a href="/account/api-keys">Get an API key (or view stats of existing keys)</a>.
             <?php } else {
                 ?>
-                <a href="key">Get an API key</a>.
+                <a href="/account/api-keys">Get an API key</a>.
             <?php } ?>
         <li>All requests are made by GETting a particular URL with a number of parameters. <em>key</em> is required;
             <em>output</em> is optional, and defaults to <kbd>js</kbd>.

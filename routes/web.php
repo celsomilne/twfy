@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
+use OpenAustralia\TWFY\Http\Controllers\AccountApiKeyController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
@@ -97,4 +98,8 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::delete('/email', [EmailChangeController::class, 'cancel'])->name('email.cancel');
     Route::delete('/alerts/{alert}', [AccountAlertController::class, 'destroy'])->whereNumber('alert')->name('alerts.destroy');
     Route::put('/alerts/{alert}', [AccountAlertController::class, 'restore'])->whereNumber('alert')->name('alerts.restore');
+    Route::get('/api-keys', [AccountApiKeyController::class, 'index'])->name('api-keys.index');
+    Route::post('/api-keys', [AccountApiKeyController::class, 'store'])->name('api-keys.store');
+    Route::put('/api-keys/{key}', [AccountApiKeyController::class, 'update'])->whereNumber('key')->name('api-keys.update');
+    Route::delete('/api-keys/{key}', [AccountApiKeyController::class, 'destroy'])->whereNumber('key')->name('api-keys.destroy');
 });

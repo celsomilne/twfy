@@ -292,3 +292,13 @@ describe('the documentation', function () {
         expect(ApiServer::get('/api/')['body'])->toContain('getRepresentatives');
     });
 });
+
+describe('/api/key', function () {
+    it('moves to the account pages', function () {
+        expect(ApiServer::get('/api/key')['headers']['location'] ?? null)->toBe('/account/api-keys');
+    });
+
+    it('answers 301', function () {
+        expect(ApiServer::get('/api/key')['status'])->toBe(301);
+    });
+});
