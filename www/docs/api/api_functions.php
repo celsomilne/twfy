@@ -8,15 +8,19 @@ include_once __DIR__ . '/../../../../phplib/rabx.php';
 include_once __DIR__ . '/../../includes/request.php';
 
 use Illuminate\Database\Capsule\Manager as DB;
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
  * The METHODS.
  */
 function api_get_methods() {
-    return [
+    $states = api_state_parliaments_enabled();
+    $methods = [
         'getDivisions' => [
             // 'parameters' => array('date', 'search', 'latitude', 'longitude', 'distance'),
             'parameters' => ['postcode', 'date', 'search'],
@@ -48,7 +52,7 @@ function api_get_methods() {
             'parameters' => ['type', 'date', 'search', 'person', 'gid', 'year', 'order', 'page', 'num'],
             'options' => ['year', 'order', 'page', 'num'],
             'required' => true,
-            'help' => 'Returns Debates (either House of Representatives or Senate)',
+            'help' => $states ? 'Returns Debates (House of Representatives, Senate or a state parliament chamber)' : 'Returns Debates (either House of Representatives or Senate)',
         ],
         'getHansard' => [
             'parameters' => ['search', 'person', 'order', 'page', 'num'],
@@ -57,6 +61,57 @@ function api_get_methods() {
             'help' => 'Returns any of the above',
         ],
     ];
+    if ($states) {
+        $methods['getStateMember'] = [
+            'parameters' => ['id'],
+            'required' => true,
+            'help' => 'Returns details for a member of a state parliament',
+        ];
+        $methods['getStateMembers'] = [
+            'parameters' => ['chamber', 'date', 'party', 'search'],
+            'required' => true,
+            'help' => 'Returns list of members of a state parliament chamber',
+        ];
+    }
+    return $methods;
+}
+
+/**
+ * Whether this call can see the state parliaments, which are behind a feature flag until they launch.
+ *
+ * Callers are not signed in, so a call follows the flag of the person its key belongs to: the site's setting, unless
+ * a Superuser gave them one of their own. The documentation pages, which use no key, follow whoever is signed in.
+ */
+function api_state_parliaments_enabled(): bool {
+    if (get_http_var('docs')) {
+        return UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS);
+    }
+    $key = get_http_var('key');
+    $owner = $key === '' ? null : ApiKey::where('api_key', $key)->first()?->user;
+    return UserFeatures::enabledFor($owner, UserFeatures::STATE_PARLIAMENTS);
+}
+
+/**
+ * The names the API gives the state parliament chambers, such as "nsw-assembly", as /states/nsw/assembly names it.
+ *
+ * @return array<string, \OpenAustralia\TWFY\Parliament\StateChamber>
+ *   Each loaded chamber, by its name.
+ */
+function api_state_chambers(): array {
+    $chambers = [];
+    foreach (State::cases() as $state) {
+        foreach ($state->chambers() as $chamber) {
+            $chambers[$state->value . '-' . $chamber->slug()] = $chamber;
+        }
+    }
+    return $chambers;
+}
+
+/**
+ * The state parliament chamber an API name such as "nsw-assembly" stands for, or null when there is none this call can see.
+ */
+function api_state_chamber(string $name): ?StateChamber {
+    return api_state_parliaments_enabled() ? (api_state_chambers()[$name] ?? null) : null;
 }
 
 /**
