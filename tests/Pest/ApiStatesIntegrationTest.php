@@ -2,7 +2,7 @@
 
 /**
  * @file
- * The API's state parliament debates, for New South Wales. The people and debates are made up.
+ * The API's state parliament debates and members, for New South Wales. The people and debates are made up.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../www/includes/utility.php';
 require_once __DIR__ . '/../../www/includes/easyparliament/hansardlist.php';
 require_once __DIR__ . '/../../www/docs/api/api_functions.php';
 require_once __DIR__ . '/../../www/docs/api/api_getDebates.php';
+require_once __DIR__ . '/../../www/docs/api/api_getStateMember.php';
 
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Features\UserFeatures;
@@ -255,6 +256,90 @@ describe('getDebates', function () {
             $key = ApiKey::create(['api_key' => 'apistatesspec', 'user_id' => $owner->user_id, 'commercial' => false, 'created' => '2026-01-01 00:00:00', 'reason' => 'Test']);
 
             expect(api_states_debates(['key' => $key->api_key, 'date' => API_STATES_DAY])['status'])->toBe(200);
+        });
+    });
+});
+
+describe('getStateMembers', function () {
+    describe('with a chamber', function () {
+        beforeEach(function () {
+            $this->members = api_states_call([], fn () => api_getStateMembers_chamber('nsw-assembly'))['json'];
+        });
+
+        it('lists the members sitting in it', function () {
+            expect(array_column($this->members, 'full_name'))->toBe(['Ada Apispec', 'Sam Apispec']);
+        });
+
+        it('names where they sit', function () {
+            expect([$this->members[0]['parliament'], $this->members[0]['chamber']])->toBe(['nsw', 'assembly']);
+        });
+
+        it('gives the fields federal members have', function () {
+            expect($this->members[0])->toHaveKeys(['member_id', 'house', 'constituency', 'party', 'entered_house', 'left_house', 'person_id', 'full_name', 'name']);
+        });
+
+        it('links to their page', function () {
+            expect($this->members[0]['url'])->toBe('/states/nsw/members/4001');
+        });
+    });
+
+    describe('with a chamber and a date', function () {
+        it('lists the members on that date', function () {
+            $members = api_states_call(['date' => '2018-01-01'], fn () => api_getStateMembers_chamber('nsw-assembly'))['json'];
+
+            expect(array_column($members, 'full_name'))->toBe(['Former Apispec']);
+        });
+    });
+
+    describe('with a chamber and a party', function () {
+        it('lists the members of the party', function () {
+            $members = api_states_call(['party' => 'Other Party'], fn () => api_getStateMembers_chamber('nsw-assembly'))['json'];
+
+            expect(array_column($members, 'full_name'))->toBe(['Ada Apispec']);
+        });
+    });
+
+    describe('with an unknown chamber', function () {
+        it('answers 400', function () {
+            expect(api_states_call([], fn () => api_getStateMembers_chamber('nsw-house'))['status'])->toBe(400);
+        });
+    });
+
+    describe('without a chamber', function () {
+        it('asks for one', function () {
+            expect(api_states_call([], fn () => api_getStateMembers_party('Other Party'))['json'])->toBe(['error' => 'You must supply a chamber']);
+        });
+    });
+});
+
+describe('getStateMember', function () {
+    describe('with a state person id', function () {
+        it('gives each term, the latest first', function () {
+            $terms = api_states_call([], fn () => api_getStateMember_id('3004000'))['json'];
+
+            expect(array_column($terms, 'chamber'))->toBe(['assembly', 'council']);
+        });
+    });
+
+    describe('with an unknown person id', function () {
+        it('answers 404', function () {
+            expect(api_states_call([], fn () => api_getStateMember_id('3999999'))['status'])->toBe(404);
+        });
+    });
+});
+
+describe('api_get_methods()', function () {
+    describe('while State parliaments are on', function () {
+        it('lists the state member calls', function () {
+            expect(api_get_methods())->toHaveKeys(['getStateMember', 'getStateMembers']);
+        });
+    });
+
+    describe('while State parliaments are off', function () {
+        it('leaves the state member calls out', function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, false);
+
+            expect(api_get_methods())->not->toHaveKey('getStateMembers');
         });
     });
 });

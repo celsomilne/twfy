@@ -61,6 +61,18 @@ function api_get_methods() {
             'help' => 'Returns any of the above',
         ],
     ];
+    if ($states) {
+        $methods['getStateMember'] = [
+            'parameters' => ['id'],
+            'required' => true,
+            'help' => 'Returns details for a member of a state parliament',
+        ];
+        $methods['getStateMembers'] = [
+            'parameters' => ['chamber', 'date', 'party', 'search'],
+            'required' => true,
+            'help' => 'Returns list of members of a state parliament chamber',
+        ];
+    }
     return $methods;
 }
 
