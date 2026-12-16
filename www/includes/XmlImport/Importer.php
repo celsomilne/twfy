@@ -70,7 +70,7 @@ class Importer {
             $this->messages->info("db loading  $date\n");
             try {
                 $loader->loadDay($date);
-                $this->recordSuccess($date, $major);
+                ImportErrors::loaderSucceeded($date, $major);
             } catch (\Throwable $error) {
                 $this->recordFailure($date, $major, $error->getMessage());
             }
@@ -79,31 +79,11 @@ class Importer {
 
     /**
      * Records that a day failed, replacing the loader's earlier error for it, and carries on.
-     *
-     * Not being able to record it never stops the run, as the table may not exist yet on a server that has the new
-     * code before its migration.
      */
     private function recordFailure(string $date, int $major, string $message): void {
         $this->failedDays++;
-        $message = rtrim($message);
-        fwrite(STDERR, "ERROR loading $date (major $major): $message\n");
-        try {
-            ImportErrors::clear($date, $major, 'loader');
-            ImportErrors::record($date, $major, 'loader', $message);
-        } catch (\Throwable $error) {
-            fwrite(STDERR, 'Could not record the error in import_errors: ' . $error->getMessage() . "\n");
-        }
-    }
-
-    /**
-     * Clears the loader's earlier errors for a day that loaded.
-     */
-    private function recordSuccess(string $date, int $major): void {
-        try {
-            ImportErrors::clear($date, $major, 'loader');
-        } catch (\Throwable $error) {
-            fwrite(STDERR, 'Could not clear import_errors: ' . $error->getMessage() . "\n");
-        }
+        fwrite(STDERR, "ERROR loading $date (major $major): " . rtrim($message) . "\n");
+        ImportErrors::loaderFailed($date, $major, $message);
     }
 
     /**

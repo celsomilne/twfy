@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
+use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\SaImport\SaDay;
 use OpenAustralia\TWFY\SaImport\SaDayLoader;
@@ -23,7 +24,7 @@ class LoadSaCommand extends Command {
     protected $description = 'Loads South Australian Hansard saved by fetch-sa.rb into the database';
 
     /**
-     * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
+     * Loads each day, oldest first. A day that fails is rolled back and recorded in import_errors, and the rest still load.
      */
     public function handle(): int {
         $loader = new SaDayLoader(new HansardRowWriter(new Messages(false), !$this->output->isVerbose()));
@@ -43,8 +44,10 @@ class LoadSaCommand extends Command {
             } catch (\Throwable $e) {
                 $failed++;
                 $this->components->error($label . ': ' . $e->getMessage());
+                ImportErrors::loaderFailed($day->date, $day->chamber->major(), $e->getMessage());
                 continue;
             }
+            ImportErrors::loaderSucceeded($day->date, $day->chamber->major());
             $this->components->twoColumnDetail($label, $this->summary($result));
         }
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
