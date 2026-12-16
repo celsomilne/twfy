@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\SaImport\SaDayLoader;
@@ -209,5 +210,37 @@ describe('hansard:load-sa', function () {
 
     it('leaves other states\' days alone', function () {
         expect($this->exit)->toBe(0);
+    });
+});
+
+describe('hansard:load-sa and import errors', function () {
+    beforeEach(function () {
+        $this->day = $this->directory . '/sa_house_of_assembly_debates/' . SA_LOADER_DATE;
+        $this->errors = fn (): int => ImportError::where('hdate', SA_LOADER_DATE)->where('major', SaChamber::HouseOfAssembly->major())->where('source', 'loader')->count();
+    });
+
+    describe('with a day that fails', function () {
+        beforeEach(function () {
+            sa_loader_save_day($this->day, [1 => 'not xml']);
+            $this->exit = Artisan::call('hansard:load-sa', ['paths' => [$this->directory]]);
+        });
+
+        it('records the error for that day', function () {
+            expect(($this->errors)())->toBe(1);
+        });
+
+        it('fails the command', function () {
+            expect($this->exit)->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            sa_loader_save_day($this->day, $this->subjects);
+            ImportError::create(['hdate' => SA_LOADER_DATE, 'major' => SaChamber::HouseOfAssembly->major(), 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-sa', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(0);
+        });
     });
 });

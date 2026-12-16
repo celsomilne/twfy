@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswDay;
@@ -21,6 +22,12 @@ use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 use OpenAustralia\TWFY\XmlImport\Messages;
+use Sentry\Event;
+use Sentry\ResultStatus;
+use Sentry\SentrySdk;
+use Sentry\State\Hub;
+use Sentry\Transport\Result;
+use Sentry\Transport\TransportInterface;
 
 uses(TransactionalTestCase::class);
 
@@ -370,6 +377,70 @@ describe('hansard:load-nsw', function () {
 
         it('fails the command', function () {
             expect($this->exit)->toBe(1);
+        });
+    });
+});
+
+describe('hansard:load-nsw and import errors', function () {
+    beforeEach(function () {
+        $this->errors = fn () => ImportError::where('hdate', NSW_LOADER_DATE)->where('major', NswChamber::LegislativeAssembly->major())->where('source', 'loader');
+        nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+    });
+
+    describe('with a day that fails', function () {
+        beforeEach(function () {
+            $this->sentry = new class() implements TransportInterface {
+
+                /**
+                 * @var \Sentry\Event[]
+                 */
+                public array $sent = [];
+
+                public function send(Event $event): Result {
+                    $this->sent[] = $event;
+                    return new Result(ResultStatus::success(), $event);
+                }
+
+                public function close(?int $timeout = null): Result {
+                    return new Result(ResultStatus::success());
+                }
+
+            };
+            \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1', 'transport' => $this->sentry, 'default_integrations' => false]);
+            File::put($this->directory . '/toc.xml', 'not xml');
+            $this->exit = Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+        });
+
+        afterEach(function () {
+            SentrySdk::setCurrentHub(new Hub());
+        });
+
+        it('records the error for that day', function () {
+            expect(($this->errors)()->value('message'))->toStartWith('Could not parse ');
+        });
+
+        it('tells Sentry', function () {
+            expect($this->sentry->sent[0]->getTags())->toMatchArray(['import_source' => 'loader', 'house' => '201', 'date' => NSW_LOADER_DATE]);
+        });
+
+        it('fails the command', function () {
+            expect($this->exit)->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            ImportError::create(['hdate' => NSW_LOADER_DATE, 'major' => NswChamber::LegislativeAssembly->major(), 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)()->count())->toBe(0);
+        });
+
+        it('leaves the parser\'s errors', function () {
+            ImportError::create(['hdate' => NSW_LOADER_DATE, 'major' => NswChamber::LegislativeAssembly->major(), 'source' => 'parser', 'message' => 'A parser failure']);
+            Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+
+            expect(ImportError::where('hdate', NSW_LOADER_DATE)->where('source', 'parser')->count())->toBe(1);
         });
     });
 });

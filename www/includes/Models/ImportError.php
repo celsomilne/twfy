@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property \Illuminate\Support\Carbon $hdate
- * @property int $major 1 for the Representatives, 101 for the Senate, as hansard.major.
+ * @property int $major 1 for the Representatives, 101 for the Senate, or a state chamber's major, as hansard.major.
  * @property string $source "parser" or "loader".
  * @property string $message
  * @property string|null $created_at

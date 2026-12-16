@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\ProofReport;
 
@@ -105,14 +106,14 @@ class ProofController extends AdminController {
         $this->page('admin_proof_errors', function () {
             $date = (string) ($_GET['date'] ?? '');
             $house = (string) ($_GET['house'] ?? '');
-            $valid = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) && isset(ImportErrors::HOUSES[$house]);
+            $valid = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) && isset(self::houseKeys()[$house]);
             if (!$valid) {
                 return $this->view('admin.proof_errors', ['trail' => [['Admin', '/admin/'], ['Import status', $this->adminUrl('proof.php')], ['Import errors', null]], 'valid' => false]);
             }
 
             $year = (int) $parts[1];
             $month = (int) $parts[2];
-            $major = ImportErrors::HOUSES[$house];
+            $major = self::houseKeys()[$house];
             $month_url = $this->adminUrl('proof_year.php', ['year' => $year, 'month' => $month]) . '#days';
 
             return $this->view('admin.proof_errors', [
@@ -125,8 +126,9 @@ class ProofController extends AdminController {
                     [$date, null],
                 ],
                 'date' => $date,
-                'house' => ProofReport::HOUSES[$major],
-                'links' => self::sourceLinks($date, $house),
+                'house' => ProofReport::houses()[$major],
+                // Only the federal houses' files are published.
+                'links' => isset(ImportErrors::HOUSES[$house]) ? self::sourceLinks($date, $house) : [],
                 'errors' => ProofReport::errorsForDay($date, $major),
                 'month_url' => $month_url,
                 'month' => self::monthName($month) . ' ' . $year,
@@ -224,11 +226,11 @@ class ProofController extends AdminController {
     private function dayRow(array $day): array {
         $status = ProofReport::status($day['proof'], $day['final'], $day['unknown'], $day['errors']);
         $key = strtolower($status);
-        $house = (string) array_search($day['major'], ImportErrors::HOUSES, true);
+        $house = (string) array_search($day['major'], self::houseKeys(), true);
         return [
             'date' => $day['date'],
-            'url' => ($day['major'] === 1 ? '/debates/' : '/senate/') . '?d=' . $day['date'],
-            'house' => ProofReport::HOUSES[$day['major']],
+            'url' => self::dayUrl($day['date'], $day['major']),
+            'house' => ProofReport::houses()[$day['major']],
             'status' => $status,
             'status_key' => isset(self::SEGMENTS[$key]) ? $key : null,
             'status_colours' => self::SEGMENTS[$key]['pill'] ?? 'bg-slate-100 text-slate-700',
@@ -240,6 +242,33 @@ class ProofController extends AdminController {
             'errors_url' => $day['errors'] === 0 ? null : $this->adminUrl('proof_errors.php', ['date' => $day['date'], 'house' => $house]),
             'last_changed' => $day['last_changed'] ?? '',
         ];
+    }
+
+    /**
+     * The houses as the errors page's address names them, by the hansard.major value of their debates.
+     *
+     * @return array<string, int>
+     *   Each house's major, by representatives, senate, or a state chamber such as nsw-assembly.
+     */
+    private static function houseKeys(): array {
+        $keys = ImportErrors::HOUSES;
+        foreach (State::cases() as $state) {
+            foreach ($state->chambers() as $chamber) {
+                $keys[$state->value . '-' . $chamber->slug()] = $chamber->major();
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * The address of a day's debates on the site.
+     */
+    private static function dayUrl(string $date, int $major): string {
+        $chamber = State::chamberForMajor($major);
+        if ($chamber === null) {
+            return ($major === 1 ? '/debates/' : '/senate/') . '?d=' . $date;
+        }
+        return route('states.show', ['parliament' => $chamber->state()->value, 'chamber' => $chamber->slug(), 'date' => $date], false);
     }
 
     /**
