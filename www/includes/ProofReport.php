@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY;
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\ImportError;
 
@@ -16,7 +17,7 @@ class ProofReport {
     public const FIRST_YEAR = 2007;
 
     /**
-     * The houses we hold, by the hansard.major value of their debates.
+     * The federal houses, by the hansard.major value of their debates.
      */
     public const HOUSES = [
         1 => 'Representatives',
@@ -27,6 +28,23 @@ class ProofReport {
      * The counts for a period with no days.
      */
     private const NO_DAYS = ['proof' => 0, 'final' => 0, 'unknown' => 0, 'mixed' => 0, 'total' => 0, 'errors' => 0, 'last_changed' => null];
+
+    /**
+     * The houses we hold, by the hansard.major value of their debates: the federal houses, then each state chamber
+     * that is loaded.
+     *
+     * @return array<int, string>
+     *   The name of each house, by its major.
+     */
+    public static function houses(): array {
+        $houses = self::HOUSES;
+        foreach (State::cases() as $state) {
+            foreach ($state->chambers() as $chamber) {
+                $houses[$chamber->major()] = $chamber->title();
+            }
+        }
+        return $houses;
+    }
 
     /**
      * One row for each day and house we hold, newest first.
@@ -46,7 +64,7 @@ class ProofReport {
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL.
         $rows = [];
         $query = Hansard::query()
-          ->whereIn('major', array_keys(self::HOUSES))
+          ->whereIn('major', array_keys(self::houses()))
           ->when($range !== null, fn ($query) => $query->whereBetween('hdate', $range))
           ->selectRaw('hdate, major, SUM(proof = 1) AS proof_rows, SUM(proof = 0) AS final_rows, SUM(proof IS NULL) AS unknown_rows, MAX(modified) AS last_changed')
           ->groupBy('hdate', 'major');
@@ -64,6 +82,7 @@ class ProofReport {
 
         // A day that failed before any of it loaded has errors and no rows, and still gets a row of its own.
         $errors = ImportError::query()
+          ->whereIn('major', array_keys(self::houses()))
           ->when($range !== null, fn ($query) => $query->whereBetween('hdate', $range))
           ->selectRaw('hdate, major, COUNT(*) AS error_count')
           ->groupBy('hdate', 'major');
@@ -187,7 +206,7 @@ class ProofReport {
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL. The null-safe <=>
         // keeps a day of only unknown rows at 0 proof and 0 final, not NULL.
         $days = Hansard::query()
-          ->whereIn('major', array_keys(self::HOUSES))
+          ->whereIn('major', array_keys(self::houses()))
           ->when($year !== null, fn ($query) => $query->whereBetween('hdate', self::dateRange($year, null)))
           ->selectRaw('hdate, major, SUM(proof <=> 1) AS p, SUM(proof <=> 0) AS f, SUM(proof IS NULL) AS u, MAX(modified) AS changed')
           ->groupBy('hdate', 'major');
@@ -207,6 +226,7 @@ class ProofReport {
 
         // A day with several errors, or errors from both stages, counts once.
         $errors = ImportError::query()
+          ->whereIn('major', array_keys(self::houses()))
           ->when($year !== null, fn ($query) => $query->whereBetween('hdate', self::dateRange($year, null)))
           ->selectRaw("$period AS period, COUNT(DISTINCT hdate, major) AS error_days")
           ->groupBy('period')
