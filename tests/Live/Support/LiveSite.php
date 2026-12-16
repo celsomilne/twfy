@@ -21,6 +21,11 @@ final class LiveSite {
     public const KEY = 'LiveSuiteKey000000000000';
 
     /**
+     * How the specs name themselves to production.
+     */
+    private const USER_AGENT = 'OpenAustralia.org.au live tests (https://github.com/openaustralia/twfy)';
+
+    /**
      * Skips the spec unless run.sh is serving the site.
      */
     public static function skipUnlessServed(): void {
@@ -79,6 +84,40 @@ final class LiveSite {
     }
 
     /**
+     * Production's answer to the same API call, read from its API explorer (/api/docs/<method>), which needs no key.
+     *
+     * The explorer shows the call's output in the last <pre> of its page.
+     *
+     * @param array<string, string> $params
+     *   The call's parameters.
+     */
+    public static function production(string $method, array $params = []): mixed {
+        $url = (getenv('LIVE_PRODUCTION_URL') ?: 'https://www.openaustralia.org.au') . "/api/docs/$method?"
+          . http_build_query($params + ['output' => 'js']);
+        $context = stream_context_create(['http' => ['timeout' => 120, 'user_agent' => self::USER_AGENT]]);
+        $page = file_get_contents($url, false, $context);
+        if ($page === false || !preg_match_all('#<pre>(.*?)</pre>#s', $page, $pre)) {
+            throw new RuntimeException("Production gave no answer to $url");
+        }
+        return json_decode(html_entity_decode(end($pre[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * An API answer without what differs between any two sites loaded from the same data: when each row was written,
+     * the numbers MySQL gave the rows as they went in, and members' photos, which the parser's member-images.rb puts
+     * on production's server rather than in the database.
+     */
+    public static function comparable(mixed $answer): mixed {
+        if (!is_array($answer)) {
+            return $answer;
+        }
+        $answer = array_diff_key($answer, array_flip([
+            'lastupdate', 'created_at', 'updated_at', 'moffice_id', 'epobject_id', 'section_id', 'subsection_id', 'image',
+        ]));
+        return array_map(self::comparable(...), $answer);
+    }
+
+    /**
      * The latest day loaded of a chamber's debates, or null for none.
      */
     public static function latestDay(int $major): ?string {
@@ -86,11 +125,12 @@ final class LiveSite {
     }
 
     /**
-     * How many members are sitting now in one of production's published members files, such as senators.xml.
+     * How many members were sitting on a day, by default now, in one of production's published members files, such as
+     * senators.xml.
      */
-    public static function sittingInPublishedFile(string $file): int {
-        $members = simplexml_load_file(getenv('LIVE_DATA') . '/members/' . $file);
-        return count($members->xpath('//member[@todate="9999-12-31"]'));
+    public static function sittingInPublishedFile(string $file, string $day = '9999-12-31'): int {
+        $members = simplexml_load_file(getenv('LIVE_DATA') . '/members/' . $file)->xpath('//member');
+        return count(array_filter($members, fn ($member) => (string) $member['fromdate'] <= $day && $day <= (string) $member['todate']));
     }
 
     /**

@@ -66,7 +66,8 @@ network. It runs `tests/Live/run.sh`, which:
 1. starts a MySQL 8.4 container of its own, `twfy-live-mysql`, on 127.0.0.1:3317, with its data in memory, and migrates
    it. The database name, user and password are `conf/general`'s, so that `search/index.pl` finds it too;
 2. loads the federal members and the latest sitting week of both houses from production's published XML at
-   [data.openaustralia.org.au](https://data.openaustralia.org.au/), with `scripts/importxml.php`;
+   [data.openaustralia.org.au](https://data.openaustralia.org.au/), with `scripts/importxml.php`, and the postcodes
+   from the parser's `data/postcodes.csv`;
 3. loads the members of every state the checkout knows (`State::chambers()`) from the parser's `data/<state>`;
 4. fetches the last 28 days of Hansard for the states in `LIVE_STATES` with the parser's `fetch-<state>.rb`, and loads
    them. The default is `nsw vic`, as South Australia's fetcher needs Chrome;
@@ -75,7 +76,8 @@ network. It runs `tests/Live/run.sh`, which:
    rewrite rules do. `tests/Live/Support/settings.php` gives it the container's database and the index, and takes
    everything else from `conf/general`;
 7. runs the specs in `tests/Live` (the `Live` suite in `phpunit.xml`, which the default suites leave out) against the
-   site over HTTP, then removes the container.
+   site over HTTP, then removes the container. As the federal data is what production publishes, the federal specs
+   check each API call's answer against production's own, from its API explorer, which needs no key.
 
 Downloads are kept in `tmp/live` and used again on the next run. A failed step is named, with the end of its output.
 
