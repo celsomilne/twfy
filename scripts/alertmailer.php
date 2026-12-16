@@ -162,7 +162,8 @@ foreach ($alertdata as $alertitem) {
     if (!isset($results[$criteria_batch])) {
         mlog("  ALERT $active/$outof QUERY $queries : Xapian query '$criteria_batch'");
         $start = getmicrotime();
-        $SEARCHENGINE = new SEARCHENGINE($criteria_batch);
+        // State parliaments have no alerts yet, so leave their debates out whatever the State parliaments feature is.
+        $SEARCHENGINE = new SEARCHENGINE($criteria_batch, false);
         // mlog("query_remade: " . $SEARCHENGINE->query_remade() . "\n");.
         $args = [
             // Note: use raw here for URLs, whereas search engine has batch.

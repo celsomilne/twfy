@@ -1092,9 +1092,9 @@ if (!function_exists('member_full_name')) {
  */
     function member_full_name($house, $title, $first_name, $last_name, $constituency) {
         $s = 'ERROR';
-        if ($house == 1 || $house == 2 || $house == 3 || $house == 4) {
+        if ($house >= 1 && $house <= 8) {
             $s = $first_name . ' ' . $last_name;
-            // State members (houses 3 and 4) are shown without a title, as federal members are.
+            // State members (houses 3 to 8) are shown without a title, as federal members are.
             if ($title && $house <= 2) {
                 $s = $title . ' ' . $s;
             }

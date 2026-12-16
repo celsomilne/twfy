@@ -21,3 +21,11 @@ describe('get_plates_engine()', function () {
         });
     });
 });
+
+describe('member_full_name()', function () {
+    describe('with a Victorian or South Australian house', function () {
+        it('gives the name without a title', function (int $house) {
+            expect(member_full_name($house, 'Ms', 'Zara', 'Crossing', 'Testville'))->toBe('Zara Crossing');
+        })->with([5, 6, 7, 8]);
+    });
+});
