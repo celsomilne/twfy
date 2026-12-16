@@ -25,6 +25,9 @@ final class ApiFixtures {
     public const KEY = 'apispecAaaaaaaaaaaaaaaaa';
     public const SECOND_KEY = 'apispecBbbbbbbbbbbbbbbbb';
     public const DISABLED_KEY = 'apispecDisabledAaaaaaaaa';
+    public const EXPIRED_KEY = 'apispecExpiredAaaaaaaaaa';
+    public const DELETED_KEY = 'apispecDeletedAaaaaaaaaa';
+    private const KEYS = [self::KEY, self::SECOND_KEY, self::DISABLED_KEY, self::EXPIRED_KEY, self::DELETED_KEY];
     // api_key.user_id is a mediumint.
     public const USER_ID = 8381000;
 
@@ -57,6 +60,8 @@ final class ApiFixtures {
             ApiKey::forceCreate(['user_id' => self::USER_ID, 'api_key' => $key, 'commercial' => 0, 'created' => '2026-01-01 00:00:00', 'reason' => 'API specs']);
         }
         ApiKey::forceCreate(['user_id' => self::USER_ID, 'api_key' => self::DISABLED_KEY, 'commercial' => 0, 'created' => '2026-01-01 00:00:00', 'disabled' => '2026-02-01 00:00:00', 'reason' => 'API specs']);
+        ApiKey::forceCreate(['user_id' => self::USER_ID, 'api_key' => self::EXPIRED_KEY, 'commercial' => 0, 'created' => '2026-01-01 00:00:00', 'expires_at' => '2026-02-01 00:00:00', 'reason' => 'API specs']);
+        ApiKey::forceCreate(['user_id' => self::USER_ID, 'api_key' => self::DELETED_KEY, 'commercial' => 0, 'created' => '2026-01-01 00:00:00', 'deleted_at' => '2026-02-01 00:00:00', 'reason' => 'API specs']);
 
         self::member(self::REPRESENTATIVE, ['first_name' => self::REPRESENTATIVE_FIRST_NAME, 'last_name' => 'Exampleton']);
         self::member(self::SENATOR, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania', 'party' => 'Another Party']);
@@ -74,10 +79,10 @@ final class ApiFixtures {
      */
     public static function remove(): void {
         $range = [self::FIRST_ID, self::LAST_ID];
-        $keyIds = ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->pluck('id');
+        $keyIds = ApiKey::whereIn('api_key', self::KEYS)->pluck('id');
         ApiDailyUsage::whereIn('api_key_id', $keyIds)->delete();
-        ApiStat::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
-        ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
+        ApiStat::whereIn('api_key', self::KEYS)->delete();
+        ApiKey::whereIn('api_key', self::KEYS)->delete();
         Member::whereBetween('member_id', $range)->delete();
         Moffice::whereBetween('person', $range)->delete();
         Constituency::whereBetween('cons_id', $range)->delete();

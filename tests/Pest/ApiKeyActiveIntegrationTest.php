@@ -32,4 +32,16 @@ describe('ApiKey::active()', function () {
         expect(ApiKey::active()->where('api_key', $this->key->api_key)->exists())->toBeFalse();
     });
 
+    it('leaves out a deleted key', function () {
+        $this->key->update(['deleted_at' => '2025-01-02 00:00:00']);
+
+        expect(ApiKey::active()->where('api_key', $this->key->api_key)->exists())->toBeFalse();
+    });
+
+    it('leaves out an expired key', function () {
+        $this->key->update(['expires_at' => '2025-01-02 00:00:00']);
+
+        expect(ApiKey::active()->where('api_key', $this->key->api_key)->exists())->toBeFalse();
+    });
+
 });

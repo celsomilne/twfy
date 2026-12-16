@@ -35,7 +35,8 @@ class AuthenticateApiKey {
         }
         $apiKey = ApiKey::active()->where('api_key', $key)->first();
         if ($apiKey === null) {
-            return LegacyApi::error('Invalid API key.', 401);
+            $refused = ApiKey::where('api_key', $key)->first();
+            return LegacyApi::error($refused?->refusal() ?? 'Invalid API key.', 401);
         }
 
         $request->attributes->set('apiKey', $apiKey);

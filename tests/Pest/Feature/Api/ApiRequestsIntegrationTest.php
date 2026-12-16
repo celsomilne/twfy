@@ -72,6 +72,26 @@ describe('the key', function () {
         });
     });
 
+    describe('when expired', function () {
+        it('says so', function () {
+            expect(json_decode(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::EXPIRED_KEY])['body'], true))->toBe(['error' => 'API key expired.']);
+        });
+
+        it('answers 401', function () {
+            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::EXPIRED_KEY])['status'])->toBe(401);
+        });
+    });
+
+    describe('when deleted', function () {
+        it('says so', function () {
+            expect(json_decode(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::DELETED_KEY])['body'], true))->toBe(['error' => 'API key deleted.']);
+        });
+
+        it('answers 401', function () {
+            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::DELETED_KEY])['status'])->toBe(401);
+        });
+    });
+
     describe('when known', function () {
         it('works', function () {
             expect(api_spec_json('getSenators')[0]['full_name'])->toBe('Sam Senatorspec');
