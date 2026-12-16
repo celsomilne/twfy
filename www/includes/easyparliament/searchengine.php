@@ -29,6 +29,10 @@ $extract = $searchengine->highlight($extract);
 
  */
 
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
+use OpenAustralia\TWFY\Parliament\StateChamber;
+
 include_once __DIR__ . '/../dbtypes.php';
 if (defined('XAPIANDB') && XAPIANDB) {
     if (file_exists('/usr/local/share/php5/xapian.php')) {
@@ -66,9 +70,21 @@ class SEARCHENGINE {
     public $relevances = [];
 
     /**
-     *
+     * Whether results may come from state parliaments.
      */
-    public function __construct($query) {
+    public bool $states = false;
+
+    /**
+     * Sets up a search.
+     *
+     * @param string $query
+     *   What to search for.
+     * @param bool|null $states
+     *   Whether results may come from state parliaments. Left out, they may when the State parliaments feature is on
+     *   for the visitor.
+     */
+    public function __construct($query, ?bool $states = null) {
+        $this->states = $states ?? UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS);
         if (!defined('XAPIANDB') || !XAPIANDB) {
             return;
         }
@@ -143,6 +159,9 @@ class SEARCHENGINE {
                         $value = 5;
                     } elseif ($value == 'pbc' || $value == 'standing') {
                         $value = 6;
+                    } elseif ($this->states && ($chamber = self::state_chamber_named($value))) {
+                        // A state chamber by the start of its gids, such as section:nswla.
+                        $value = $chamber->major();
                     }
                     $type = "major";
                 }
@@ -243,6 +262,8 @@ class SEARCHENGINE {
             } elseif ($items[0] == 'major') {
                 if (isset($hansardmajors[$items[1]]['title'])) {
                     $major[] = $hansardmajors[$items[1]]['title'];
+                } elseif ($this->states && ctype_digit((string) $items[1]) && ($chamber = State::chamberForMajor((int) $items[1]))) {
+                    $major[] = $chamber->title();
                 } else {
                     $PAGE->error_message("Unknown major section '$items[1]' ignored");
                 }
@@ -276,6 +297,40 @@ class SEARCHENGINE {
         }
 
         return trim($description);
+    }
+
+    /**
+     * The hansard.major numbers results may come from: the federal ones, and the state chambers when they're allowed.
+     *
+     * @return list<int>
+     *   The numbers.
+     */
+    public function majors(): array {
+        global $hansardmajors;
+
+        $majors = array_keys($hansardmajors);
+        if ($this->states) {
+            foreach (State::cases() as $state) {
+                foreach ($state->chambers() as $chamber) {
+                    $majors[] = $chamber->major();
+                }
+            }
+        }
+        return $majors;
+    }
+
+    /**
+     * The state chamber whose gids start with a name, such as "nswla", or null when there is none.
+     */
+    private static function state_chamber_named(string $name): ?StateChamber {
+        foreach (State::cases() as $state) {
+            foreach ($state->chambers() as $chamber) {
+                if (basename($chamber->gidPrefix()) === $name) {
+                    return $chamber;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -367,6 +422,9 @@ class SEARCHENGINE {
         // is a bit knackered, and we want to be sure our highlighting etc. exactly
         // matches. XXX don't need to do this for more recent Xapians.
         $query = $queryparser->parse_query($this->query_remade());
+        // Only the sections this search may show, without changing how results rank.
+        $sections = array_map(fn (int $major): string => "major:$major", $this->majors());
+        $query = new XapianQuery(XapianQuery::OP_FILTER, $query, new XapianQuery(XapianQuery::OP_OR, $sections));
         twfy_debug("SEARCH", "queryparser description -- " . $query->get_description());
 
         $this->enquire->set_query($query);

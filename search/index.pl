@@ -103,8 +103,7 @@ if ($action ne "check") {
         unix_timestamp(hansard.created) as created, hpos
         from epobject, hansard
 	    left join member on hansard.speaker_id = member.member_id
-	    where epobject.epobject_id = hansard.epobject_id
-	    and hansard.major < 200"; # State parliaments (major 200 and up) are not searchable yet
+	    where epobject.epobject_id = hansard.epobject_id";
     if ($action eq "lastweek") {
         $query .= " and hdate > date_sub(curdate(), interval 7 day)";
     } if ($action eq "lastmonth") {
@@ -230,7 +229,8 @@ if ($action ne "check") {
     my $alltermsend = $db->allterms_end();
     while ($allterms ne $alltermsend) {
         my $term = "$allterms";
-        if ($term =~ m#(?:wrans|debate|westminhall|wms|lords|ni|standing)/#) {
+        # Only gids have a slash, as words are letters and numbers: "debate/..." or a state chamber's, "nswla/..."
+        if ($term =~ m#^[a-z]+/#) {
             $xapian_gids{$term} = 1;
         }
         $allterms++;
