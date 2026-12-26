@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks for the cron scripts in scripts/, run by .github/workflows/shellcheck.yml.
-# Needs shellcheck, gcc, php, and shlib checked out beside this repository.
+# Needs shellcheck, flock, php, and shlib checked out beside this repository.
 
 set -eu
 
@@ -18,12 +18,18 @@ grep -F 'href="enwiki/[0-9]{8}' weeklyupdate >/dev/null
 test "$(dump_date '<a href="enwiki/20261201">enwiki</a>')" = 20261201
 test "$(dump_date '<a href="enwiki/20260701/">enwiki</a>')" = 20260701
 
-# run-with-lockfile must pass on the command's exit status, not report success.
+# rssgenerate must refuse to run twice at once, and pass on a failure when it runs.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-gcc -o "$tmp/run-with-lockfile" run-with-lockfile.c
-if "$tmp/run-with-lockfile" "$tmp/lock" "exit 1"; then rc=0; else rc=$?; fi
-test "$rc" -eq 1
+mkdir "$tmp/rss"
+cp rssgenerate "$tmp/rss/"
+printf '#!/bin/sh\n' > "$tmp/rss/make_rss.pl"
+chmod +x "$tmp/rss/make_rss.pl"
+echo '<?php exit(7);' > "$tmp/rss/mprss.php"
+if (cd "$tmp/rss" && ./rssgenerate); then rc=0; else rc=$?; fi
+test "$rc" -eq 7
+if (cd "$tmp/rss" && flock rssgenerate-lockfile ./rssgenerate 2>/dev/null); then rc=0; else rc=$?; fi
+test "$rc" -eq 100
 
 # A failure must not prevent the other states from running. Never send a
 # members-only state to the Hansard parser, or import members during a dry run.

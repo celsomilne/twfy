@@ -13,7 +13,7 @@
  * With no options it does the whole nightly run. --import imports one log
  * file (plain or gzipped) and sends nothing, for loading older logs: import
  * them oldest first. --no-import only sends, as the backfill does. Run it
- * under run-with-lockfile so two runs can't overlap.
+ * under flock so two runs can't overlap.
  *
  * Settings come from the environment or conf/general: ELASTICSEARCH_URL,
  * ELASTICSEARCH_API_KEY, DATA_ACCESS_LOG and DATA_DOWNLOADS_INTERNAL_IPS. Any

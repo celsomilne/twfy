@@ -27,7 +27,7 @@ fi
 # Make sure only one copy runs at once
 if [[ -z "${LOCKFILE:-}" ]]
 then
-    if ./run-with-lockfile -n morningupdate-lockfile "$0"; then rc=0; else rc=$?; fi
+    if LOCKFILE=morningupdate-lockfile flock -n -o -E 100 morningupdate-lockfile "$0"; then rc=0; else rc=$?; fi
     if [[ $rc -eq 100 ]]
     then
         echo "Another copy of morningupdate or compactsearchdb is already running" 1>&2

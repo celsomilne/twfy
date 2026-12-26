@@ -67,7 +67,6 @@ help:
 	@echo "  pint [PINT_ARGS=...]                Check the style of PHP files changed since PINT_BASE"
 	@echo "  pint-fix [PINT_ARGS=...]            Fix the style of PHP files changed since PINT_BASE"
 	@echo "  qlty                                Run the Qlty checks a pull request gets"
-	@echo "  scripts/run-with-lockfile           Compile lockfile utility (dev only)"
 	@echo ""
 	@echo "Extra args:"
 	@echo "  TEST_ARGS      Extra args for pest targets e.g."
@@ -392,7 +391,7 @@ tailwind-watch: node_modules
 playwright-update: node_modules
 	npx playwright test --update-snapshots
 
-install: dependencies tailwind-build scripts/run-with-lockfile
+install: dependencies tailwind-build
 
 # Gleaned from infrastructure: roles/internal/openaustralia/tasks/main.yml
 setup:
@@ -435,9 +434,6 @@ test-coverage-docker:
 	docker compose up --wait -d
 	docker compose run --rm -e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(TEST_DB_NAME) -e XDEBUG_MODE=coverage -v $(CURDIR):/app -w /app webhost bash -lc "php -m | grep -qi xdebug || { echo 'xdebug is missing in twfy-app. Run make docker-build first.'; exit 1; }; ./vendor/bin/phinx migrate -c phinx.php || exit 1; ./vendor/bin/pest --coverage-text --coverage-clover=coverage/clover.xml --coverage-html=coverage/html $(TEST_ARGS); status=\$$?; chown -R $(shell id -u):$(shell id -g) coverage; exit \$$status"
 
-
-scripts/run-with-lockfile: scripts/run-with-lockfile.c
-	gcc -o scripts/run-with-lockfile scripts/run-with-lockfile.c
 
 check-links:
 	ruby scripts/check-links.rb

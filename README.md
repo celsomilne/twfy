@@ -61,7 +61,7 @@ targets (tests, migrations, lint) depend on this having been done:
 ```bash
 make dependencies      # composer install only
 # or
-make install           # composer install + compile scripts/run-with-lockfile
+make install           # composer install + build the Tailwind CSS
 ```
 
 Re-run `make dependencies` after pulling changes that touch `composer.json`

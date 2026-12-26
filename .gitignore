@@ -21,7 +21,6 @@ www/docs/regmem/scan/*.pdf
 
 # Lockfiles
 scripts/morningupdate-lockfile
-scripts/run-with-lockfile
 scripts/rssgenerate-lockfile
 
 scripts/alerts-lastsent

@@ -9,14 +9,11 @@ source ../../shlib/deployfns
 read_conf "../conf/general"
 
 # Make sure only one copy runs at once
-if [ x$LOCKFILE = x ]
+if [[ -z "${LOCKFILE:-}" ]]
 then
-        ./run-with-lockfile -n morningupdate-lockfile $0
-        if [ $? = 100 ]
-        then
-                echo "morningupdate or compactsearchdb is already running" 1>&2
-        fi
-        exit $?
+    if LOCKFILE=morningupdate-lockfile flock -n -o -E 100 morningupdate-lockfile "$0"; then rc=0; else rc=$?; fi
+    [[ $rc -eq 100 ]] && echo "morningupdate or compactsearchdb is already running" 1>&2
+    exit $rc
 fi
 
 # Go to the directory where the search directory exists
