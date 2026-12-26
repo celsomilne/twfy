@@ -13,6 +13,7 @@ require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\Indexbatch;
+use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchIndexer;
 
 uses(PageRenderingIntegrationTestCase::class);
@@ -145,6 +146,20 @@ describe('getSenators', function () {
 
     it('finds by party', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenators', ['party' => 'Another Party'])))->toBe([ApiFixtures::SENATOR]);
+    });
+
+    describe('by state, whichever of its name and short code is given', function () {
+        afterEach(fn () => Member::where('person_id', ApiFixtures::SENATOR)->update(['constituency' => 'Tasmania']));
+
+        it('finds them', function (string $state, string $held) {
+            Member::where('person_id', ApiFixtures::SENATOR)->update(['constituency' => $held]);
+
+            expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => $state])))->toBe([ApiFixtures::SENATOR]);
+        })->with([
+            'the code for a state held by name' => ['QLD', 'Queensland'],
+            'the name for a state held by code' => ['New South Wales', 'NSW'],
+            'part of a name' => ['queens', 'Queensland'],
+        ]);
     });
 });
 

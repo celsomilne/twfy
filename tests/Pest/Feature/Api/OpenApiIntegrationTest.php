@@ -91,15 +91,10 @@ describe('a JSON response', function () {
         'getSenator by unknown id' => ['getSenator', ['id' => '9819998']],
         'getDivisions' => ['getDivisions', []],
         'getDivisions by postcode' => ['getDivisions', ['postcode' => ApiFixtures::POSTCODE]],
+        'getDivisions by unknown postcode' => ['getDivisions', ['postcode' => '9997']],
         'getDivisions with no match' => ['getDivisions', ['search' => 'Nosuchdivision']],
         'getDebates by date' => ['getDebates', ['type' => 'representatives', 'date' => ApiFixtures::DATE]],
         'getDebates by gid' => ['getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.3.1']],
         'getDebates with an error' => ['getDebates', ['type' => 'assembly']],
     ]);
-});
-
-describe('getDivisions with an unknown postcode', function () {
-    it('matches openapi.json', function () {
-        expect(openapi_spec_problems('getDivisions', ['postcode' => '9997']))->toBe([]);
-    })->skip('Sends the error followed by {}, which is not valid JSON (openaustralia/openaustralia#502).');
 });
