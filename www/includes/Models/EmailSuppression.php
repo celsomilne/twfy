@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
 
 /**
  * EmailSuppression Eloquent model.
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $lifted_at
  */
 class EmailSuppression extends Model {
+
+    use HasUtcTimestamps;
 
     protected $table = 'email_suppressions';
 

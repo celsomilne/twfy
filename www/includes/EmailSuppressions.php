@@ -51,7 +51,7 @@ class EmailSuppressions {
      * @param string|null $replyExcerpt
      *   The receiving server's reply, cut to fit.
      * @param string|null $suppressedAt
-     *   When mail started failing, as Y-m-d H:i:s. Defaults to now.
+     *   When mail started failing, as Y-m-d H:i:s in UTC. Defaults to now.
      *
      * @return bool
      *   False, changing nothing, if it already has an active suppression.
@@ -68,7 +68,7 @@ class EmailSuppressions {
                 'reason' => $reason,
                 'postal_event' => $postalEvent,
                 'reply_excerpt' => $replyExcerpt === null ? null : mb_substr($replyExcerpt, 0, 255),
-                'suppressed_at' => $suppressedAt ?? date('Y-m-d H:i:s'),
+                'suppressed_at' => $suppressedAt ?? gmdate('Y-m-d H:i:s'),
             ]);
         } catch (UniqueConstraintViolationException $e) {
             // A concurrent request suppressed it first.
@@ -84,7 +84,7 @@ class EmailSuppressions {
      * @param string $address
      *   The address to check.
      * @param string|null $time
-     *   Y-m-d H:i:s, for example when a failure happened.
+     *   Y-m-d H:i:s in UTC, for example when a failure happened.
      *
      * @return bool
      *   True if a suppression on the address was lifted since then.
@@ -104,7 +104,7 @@ class EmailSuppressions {
     public static function lift(string $address): int {
         return EmailSuppression::where('email', self::normalise($address))
           ->whereNull('lifted_at')
-          ->update(['lifted_at' => date('Y-m-d H:i:s')]);
+          ->update(['lifted_at' => gmdate('Y-m-d H:i:s')]);
     }
 
 }

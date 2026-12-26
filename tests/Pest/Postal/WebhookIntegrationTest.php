@@ -48,7 +48,7 @@ describe('PostalWebhook::handle()', function () {
         });
 
         it('records when it failed', function () {
-            expect((string) $this->row->suppressed_at)->toBe(date('Y-m-d H:i:s', 1790000000));
+            expect((string) $this->row->suppressed_at)->toBe(gmdate('Y-m-d H:i:s', 1790000000));
         });
     });
 

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
 
 /**
  * ApiKey Eloquent model.
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  * @property string $reason
  */
 class ApiKey extends Model {
+
+    use HasUtcTimestamps;
 
     /**
      * The expiries someone can choose for a new key, in days.

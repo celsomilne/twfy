@@ -27,7 +27,7 @@ class AccountController {
             'page' => 'userviewself',
             'user' => $user,
             'alerts' => AlertListing::for($user),
-            'suppressedSince' => $suppression ? Carbon::parse($suppression->suppressed_at) : null,
+            'suppressedSince' => $suppression ? Carbon::parse($suppression->suppressed_at, 'UTC')->setTimezone(date_default_timezone_get()) : null,
         ]);
     }
 

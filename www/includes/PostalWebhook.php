@@ -163,11 +163,11 @@ final class PostalWebhook {
      *   The decoded request body.
      *
      * @return string|null
-     *   Y-m-d H:i:s, or null if the request has no usable time.
+     *   Y-m-d H:i:s in UTC, or null if the request has no usable time.
      */
     private static function eventTime(array $body): ?string {
         $timestamp = $body['timestamp'] ?? null;
-        return is_numeric($timestamp) ? date('Y-m-d H:i:s', (int) $timestamp) : null;
+        return is_numeric($timestamp) ? gmdate('Y-m-d H:i:s', (int) $timestamp) : null;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
 
 /**
  * Glossary Eloquent model.
@@ -20,6 +21,8 @@ use Illuminate\Support\Collection;
  * @property int|null $visible
  */
 class Glossary extends Model {
+
+    use HasUtcTimestamps;
 
     protected $table = 'glossary';
 

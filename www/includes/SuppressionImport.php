@@ -115,13 +115,13 @@ class SuppressionImport {
     }
 
     /**
-     * When the failure happened, as Y-m-d H:i:s, or null (meaning now) if the
+     * When the failure happened, as Y-m-d H:i:s in UTC, or null (meaning now) if the
      * date can't be read. A bad date shouldn't lose a suppression we know is
      * right.
      */
     private static function failureTime(string $date): ?string {
         $timestamp = strtotime(trim($date));
-        return $timestamp === false ? null : date('Y-m-d H:i:s', $timestamp);
+        return $timestamp === false ? null : gmdate('Y-m-d H:i:s', $timestamp);
     }
 
 }

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
 
 /**
  * Eloquent model for the `users` table.
@@ -27,6 +28,7 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
 
     use Authenticatable;
     use CanResetPassword;
+    use HasUtcTimestamps;
 
     /**
      * The roles a user can have (users.status), lowest first. Administrator and Superuser can open the admin pages.

@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
 
 /**
  * Editqueue Eloquent model.
@@ -26,6 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $reason
  */
 class Editqueue extends Model {
+
+    use HasUtcTimestamps;
 
     protected $table = 'editqueue';
 
