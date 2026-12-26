@@ -324,10 +324,6 @@ class Metadata {
             'title' => 'Debates for ',
             'url' => 'debates/'
         ],
-        'gadget' => [
-            'url' => 'gadget/',
-            'title' => 'OpenAustralia Google gadget',
-        ],
 
         'glossary' => [
             'heading' => 'Glossary',
