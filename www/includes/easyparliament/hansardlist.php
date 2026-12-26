@@ -1006,8 +1006,8 @@ class HANSARDLIST
                                 	ON hansard.subsection_id = hansard_subsection.epobject_id
 						WHERE	$where $majorwhere
 						ORDER BY hansard.hdate DESC, hansard.hpos DESC
-						LIMIT	$items_to_list
-						");
+						LIMIT	?
+						", (int) $items_to_list);
 
         $speeches = [];
         if ($q->rows() > 0) {
