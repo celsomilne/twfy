@@ -8,7 +8,6 @@
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
-use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
@@ -82,7 +81,6 @@ final class ApiFixtures
         self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
         Moffice::forceCreate(['moffice_id' => self::REPRESENTATIVE, 'dept' => '', 'position' => 'Minister for Examples', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => self::REPRESENTATIVE, 'source' => '']);
 
-        Constituency::forceCreate(['name' => self::DIVISION, 'main_name' => true, 'from_date' => '1901-01-01', 'to_date' => '9999-12-31', 'cons_id' => self::REPRESENTATIVE]);
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
         self::day();
@@ -126,7 +124,6 @@ final class ApiFixtures
         ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
         Member::whereBetween('member_id', $range)->delete();
         Moffice::whereBetween('person', $range)->delete();
-        Constituency::whereBetween('cons_id', $range)->delete();
         PostcodeLookup::where('postcode', self::POSTCODE)->delete();
         Hansard::whereBetween('epobject_id', $range)->delete();
         Epobject::whereBetween('epobject_id', $range)->delete();
