@@ -9,38 +9,38 @@
 
 global $PAGE, $DATA, $this_page, $hansardmajors;
 
-twfy_debug("TEMPLATE", "hansard_bill.php");
+twfy_debug('TEMPLATE', 'hansard_bill.php');
 
 $PAGE->page_start();
 $PAGE->stripe_start();
 
 if (isset($data['rows'])) {
     $prevlevel = '';
-    print "\t\t\t\t<ul id=\"hansard-day\">\n";
+    echo "\t\t\t\t<ul id=\"hansard-day\">\n";
     // Cycle through each row...
     for ($i = 0; $i < count($data['rows']); $i++) {
         $row = $data['rows'][$i];
         // Start a top-level item, eg a section.
         if ($row['htype'] == '10') {
             if ($prevlevel == 'sub') {
-                print "\t\t\t\t\t</ul>\n\t\t\t\t</li>\n";
+                echo "\t\t\t\t\t</ul>\n\t\t\t\t</li>\n";
             } elseif ($prevlevel == 'top') {
-                print "</li>\n";
+                echo "</li>\n";
             }
-            print "\t\t\t\t<li>";
+            echo "\t\t\t\t<li>";
             // Start a sub-level item, eg a subsection.
         } else {
             if ($prevlevel == '') {
-                print "\t\t\t\t<li>\n";
+                echo "\t\t\t\t<li>\n";
             } elseif ($prevlevel == 'top') {
-                print "\n\t\t\t\t\t<ul>\n";
+                echo "\n\t\t\t\t\t<ul>\n";
             }
-            print "\t\t\t\t\t<li>";
+            echo "\t\t\t\t\t<li>";
         }
 
         // Are we going to make this (sub)section a link
         // and does it contain printable speeches?
-        if ($row['htype'] == '10' && isset($row['excerpt']) && strstr($row['excerpt'], "was asked&#8212;")) {
+        if ($row['htype'] == '10' && isset($row['excerpt']) && strstr($row['excerpt'], 'was asked&#8212;')) {
             // We fake it here. We hope this section only has a single line like
             // "The Secretary of State was asked-" and we don't want to make it a link.
             $has_content = false;
@@ -49,29 +49,29 @@ if (isset($data['rows'])) {
         } elseif ($row['htype'] == '11' && $hansardmajors[$row['major']]['type'] == 'other') {
             $has_content = true;
         } else {
-            $has_content = true; # XXX
+            $has_content = true; // XXX
         }
 
         if ($has_content) {
-            print '<a href="' . $row['listurl'] . '"><strong>' . $row['body'] . '</strong></a> ';
+            echo '<a href="'.$row['listurl'].'"><strong>'.$row['body'].'</strong></a> ';
             // For the "x speeches" text.
-            $moreinfo = array();
+            $moreinfo = [];
             if ($hansardmajors[$row['major']]['type'] != 'other') {
                 // All wrans have 2 speeches, so no need for this.
                 // All WMS have 1 speech
                 $plural = $row['contentcount'] == 1 ? 'speech' : 'speeches';
-                $moreinfo[] = $row['contentcount'] . " $plural";
+                $moreinfo[] = $row['contentcount']." $plural";
             }
             if (count($moreinfo) > 0) {
-                print "<small>(" . implode(', ', $moreinfo) . ") </small>";
+                echo '<small>('.implode(', ', $moreinfo).') </small>';
             }
         } else {
             // Nothing in this item, so no link.
-            print '<strong>' . $row['body'] . '</strong>';
+            echo '<strong>'.$row['body'].'</strong>';
         }
 
         if (isset($row['excerpt'])) {
-            print "<br>\n\t\t\t\t\t<span class=\"excerpt-debates\">" . trim_characters($row['excerpt'], 0, 200) . "</span>";
+            echo "<br>\n\t\t\t\t\t<span class=\"excerpt-debates\">".trim_characters($row['excerpt'], 0, 200).'</span>';
         }
 
         // End a top-level item.
@@ -79,7 +79,7 @@ if (isset($data['rows'])) {
             $prevlevel = 'top';
             // End a sub-level item.
         } else {
-            print "</li>\n";
+            echo "</li>\n";
             $prevlevel = 'sub';
         }
 
@@ -87,10 +87,10 @@ if (isset($data['rows'])) {
 
     if ($prevlevel == 'sub') {
         // Finish final sub-level list.
-        print "\t\t\t\t\t</ul>\n\t\t\t\t\t</li>\n";
+        echo "\t\t\t\t\t</ul>\n\t\t\t\t\t</li>\n";
     }
 
-    print "\n\t\t\t\t</ul> <!-- end hansard-day -->\n";
+    echo "\n\t\t\t\t</ul> <!-- end hansard-day -->\n";
 } // End display of rows.
 else {
     ?>
@@ -100,16 +100,15 @@ else {
 
 $sidebar = $hansardmajors[$this->major]['sidebar'];
 
-$PAGE->stripe_end(array(
-    array(
+$PAGE->stripe_end([
+    [
         'type' => 'html',
-        'content' => '<p align="center"><a href="./">All Bills in this session</a></p>'
-    ),
-    array(
+        'content' => '<p align="center"><a href="./">All Bills in this session</a></p>',
+    ],
+    [
         'type' => 'include',
-        'content' => $sidebar
-    )
-));
-
+        'content' => $sidebar,
+    ],
+]);
 
 ?>
