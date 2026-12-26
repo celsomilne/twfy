@@ -20,8 +20,12 @@
 </details>
 <script>
 (function () {
-  var menu = document.getElementById('admin-menu');
+  var menu = document.currentScript.previousElementSibling;
   document.addEventListener('click', function (event) { if (!menu.contains(event.target)) { menu.removeAttribute('open'); } });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { menu.removeAttribute('open'); } });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || !menu.open) { return; }
+    if (menu.contains(document.activeElement)) { menu.querySelector('summary').focus(); }
+    menu.removeAttribute('open');
+  });
 })();
 </script>

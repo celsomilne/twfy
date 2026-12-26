@@ -1,4 +1,3 @@
-<x-admin.heading>Features</x-admin.heading>
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Features', null]]" />
 <x-admin.note class="max-w-3xl mb-4">A feature that is not ready for everyone is off until it is switched on. The site's setting applies to everyone, signed in or not. A person's own setting wins over it until it is removed. {{ $can_edit ? '' : 'Only a Superuser can change features.' }}</x-admin.note>
 <x-admin.status :result="$result" />

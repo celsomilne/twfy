@@ -1,4 +1,3 @@
-<x-admin.heading>Pending glossary terms</x-admin.heading>
 @if ($edit)
 <form action="{{ $form_url }}" method="post" class="max-w-3xl">
 <input type="hidden" name="modify" value="{{ $edit['id'] }}">

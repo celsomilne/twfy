@@ -24,7 +24,7 @@ describe('HomeController::index()', function () {
     });
 
     it('titles the page with its icon', function () {
-        expect($this->html)->toMatch('/<h3[^>]*>\s*<svg[^>]*>.*<\/svg>\s*Home\s*<\/h3>/s');
+        expect($this->html)->toMatch('/<h2[^>]*>\s*<svg[^>]*>.*<\/svg>\s*Home\s*<\/h2>/s');
     });
 
     it('draws no side stripe', function () {

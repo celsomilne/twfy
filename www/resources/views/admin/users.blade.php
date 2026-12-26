@@ -1,4 +1,3 @@
-<x-admin.heading>Users and their roles</x-admin.heading>
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Users', null]]" />
 <div class="mb-4"><x-admin.filters :choices="$filters" /></div>
 <div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

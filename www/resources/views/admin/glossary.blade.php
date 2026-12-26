@@ -1,4 +1,3 @@
-<x-admin.heading>Glossary terms</x-admin.heading>
 @forelse ($terms as $term)
 <h3 id="gl{{ $term['id'] }}" class="mt-6 mb-1 text-base font-semibold text-slate-900">{{ $term['title'] }}</h3>
 {{-- The body is the only HTML printed unescaped: GlossaryController filters it down to a few tags and links the terms in it. --}}
