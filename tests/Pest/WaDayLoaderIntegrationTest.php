@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
@@ -376,4 +377,29 @@ it('uses register initials only for a sitting member', function () {
     wa_loader_save_day($this->directory, wa_loader_day(['Roads'], $talkers));
     expect($this->loader->load($this->directory)['unmatched'])->toBe(['Mr R.H. COOK']);
     expect(Hansard::onDay(701, WA_LOADER_DATE)->where('speaker_id', 8007821)->count())->toBe(1);
+});
+
+describe('hansard:load-wa and import errors', function () {
+    beforeEach(function () {
+        $this->errors = fn (): int => ImportError::where('hdate', WA_LOADER_DATE)->where('major', WaChamber::LegislativeAssembly->major())->where('source', 'loader')->count();
+    });
+
+    describe('with a day that fails', function () {
+        it('records the error for that day', function () {
+            wa_loader_save_day($this->directory, wa_loader_day([], ''));
+            Artisan::call('hansard:load-wa', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            wa_loader_save_day($this->directory, wa_loader_day(['Roads'], $this->numbered));
+            ImportError::create(['hdate' => WA_LOADER_DATE, 'major' => WaChamber::LegislativeAssembly->major(), 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-wa', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(0);
+        });
+    });
 });

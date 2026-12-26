@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY;
 
 use OpenAustralia\TWFY\Models\ImportError;
+use OpenAustralia\TWFY\XmlImport\Messages;
 use Sentry\SentrySdk;
 use Sentry\Severity;
 use Sentry\State\Scope;
@@ -10,8 +11,9 @@ use Sentry\State\Scope;
 /**
  * Errors found while importing a day of Hansard, recorded so the admin report can show which days had them.
  *
- * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php. Each stage
- * (the parser and the loader) records and clears only its own errors for a day.
+ * The parser calls this through scripts/record-import-error.php and scripts/record-import-success.php, and the federal
+ * and state loaders call it directly. Each stage (the parser and the loader) records and clears only its own errors
+ * for a day.
  */
 class ImportErrors {
 
@@ -41,6 +43,32 @@ class ImportErrors {
      */
     public static function clear(string $date, int $major, string $source): int {
         return ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->delete();
+    }
+
+    /**
+     * Records that the loader failed a day, replacing its earlier error for that day.
+     *
+     * Not being able to record it never stops a load, as the table may not exist yet on a server that has the new
+     * code before its migration.
+     */
+    public static function loaderFailed(string $date, int $major, string $message, Messages $messages): void {
+        try {
+            self::clear($date, $major, 'loader');
+            self::record($date, $major, 'loader', $message);
+        } catch (\Throwable $error) {
+            $messages->error('Could not record the error in import_errors: ' . $error->getMessage() . "\n");
+        }
+    }
+
+    /**
+     * Clears the loader's earlier errors for a day that loaded.
+     */
+    public static function loaderSucceeded(string $date, int $major, Messages $messages): void {
+        try {
+            self::clear($date, $major, 'loader');
+        } catch (\Throwable $error) {
+            $messages->error('Could not clear import_errors: ' . $error->getMessage() . "\n");
+        }
     }
 
     /**

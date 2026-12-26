@@ -111,7 +111,7 @@ class Importer {
             try {
                 // One commit a day, not one a row.
                 Hansard::query()->getConnection()->transaction(fn () => $loader->loadDay($date));
-                $this->recordSuccess($date, $major);
+                ImportErrors::loaderSucceeded($date, $major, $this->messages);
             } catch (\Throwable $error) {
                 $this->recordFailure($date, $major, $error->getMessage());
             }
@@ -119,32 +119,13 @@ class Importer {
     }
 
     /**
-     * Records that a day failed, replacing the loader's earlier error for it, and carries on.
-     *
-     * Not being able to record it never stops the run, as the table may not exist yet on a server that has the new
-     * code before its migration.
+     * Records that a day failed, and carries on.
      */
     private function recordFailure(string $date, int $major, string $message): void {
         $this->failedDays++;
         $message = rtrim($message);
         $this->messages->error("ERROR loading $date (major $major): $message\n");
-        try {
-            ImportErrors::clear($date, $major, 'loader');
-            ImportErrors::record($date, $major, 'loader', $message);
-        } catch (\Throwable $error) {
-            $this->messages->error('Could not record the error in import_errors: ' . $error->getMessage() . "\n");
-        }
-    }
-
-    /**
-     * Clears the loader's earlier errors for a day that loaded.
-     */
-    private function recordSuccess(string $date, int $major): void {
-        try {
-            ImportErrors::clear($date, $major, 'loader');
-        } catch (\Throwable $error) {
-            $this->messages->error('Could not clear import_errors: ' . $error->getMessage() . "\n");
-        }
+        ImportErrors::loaderFailed($date, $major, $message, $this->messages);
     }
 
     /**

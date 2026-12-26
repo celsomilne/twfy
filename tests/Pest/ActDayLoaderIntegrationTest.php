@@ -13,6 +13,7 @@ use OpenAustralia\TWFY\ActImport\ActChamber;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\ImportError;
 use OpenAustralia\TWFY\States\PdfDayLoader;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
@@ -222,3 +223,28 @@ it('rejects ambiguous proof status', function (array $event, string $draft) {
     'string flag' => [['draft' => 'false'], 'false'],
     'mismatched files' => [['draft' => false], 'true'],
 ]);
+
+describe('hansard:load-act and import errors', function () {
+    beforeEach(function () {
+        $this->errors = fn (): int => ImportError::where('hdate', ACT_LOADER_DATE)->where('major', ActChamber::LegislativeAssembly->major())->where('source', 'loader')->count();
+    });
+
+    describe('with a day that fails', function () {
+        it('records the error for that day', function () {
+            act_loader_save_day($this->directory, act_loader_day(extra: '<unknown/>'));
+            Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(1);
+        });
+    });
+
+    describe('with a day that failed before', function () {
+        it('clears the error once it loads', function () {
+            act_loader_save_day($this->directory, act_loader_day());
+            ImportError::create(['hdate' => ACT_LOADER_DATE, 'major' => ActChamber::LegislativeAssembly->major(), 'source' => 'loader', 'message' => 'An earlier failure']);
+            Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+
+            expect(($this->errors)())->toBe(0);
+        });
+    });
+});

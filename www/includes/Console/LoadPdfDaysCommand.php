@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
+use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\States\PdfDay;
@@ -36,10 +37,12 @@ abstract class LoadPdfDaysCommand extends Command {
     }
 
     /**
-     * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
+     * Loads each day, oldest first. A day that fails is rolled back and recorded in import_errors, and the rest
+     * still load.
      */
     public function handle(): int {
-        $loader = new PdfDayLoader(new HansardRowWriter(new Messages(false), !$this->output->isVerbose()), $this->chamber());
+        $messages = new Messages(false);
+        $loader = new PdfDayLoader(new HansardRowWriter($messages, !$this->output->isVerbose()), $this->chamber());
         $failed = 0;
         $days = $this->days($this->argument('paths'), $failed);
         if ($days === [] && $failed === 0) {
@@ -55,8 +58,10 @@ abstract class LoadPdfDaysCommand extends Command {
             } catch (\Throwable $e) {
                 $failed++;
                 $this->components->error($label . ': ' . $e->getMessage());
+                ImportErrors::loaderFailed($day->date, $this->chamber()->major(), $e->getMessage(), $messages);
                 continue;
             }
+            ImportErrors::loaderSucceeded($day->date, $this->chamber()->major(), $messages);
             $this->components->twoColumnDetail($label, $this->summary($result));
         }
         return $failed > 0 ? self::FAILURE : self::SUCCESS;

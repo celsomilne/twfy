@@ -55,6 +55,8 @@ describe('ProofReport::days()', function () {
     });
 
     it('omits other houses', function () {
+        ImportError::create(['hdate' => '2026-03-03', 'major' => 201, 'source' => 'loader', 'message' => 'A state day']);
+
         expect(array_unique(array_column(ProofReport::days(), 'major')))->toBe([1, 101]);
     });
 });
@@ -134,6 +136,12 @@ describe('Import errors in the counts', function () {
 
     it('counts the days with errors for a year', function () {
         expect(array_column(ProofReport::years(), null, 'year')[2026]['errors'])->toBe(2);
+    });
+
+    it('leaves out errors in other houses', function () {
+        ImportError::create(['hdate' => '2025-03-03', 'major' => 201, 'source' => 'loader', 'message' => 'A state day']);
+
+        expect(array_column(ProofReport::years(), null, 'year')[2025]['errors'])->toBe(0);
     });
 
     it('counts none for a year without errors', function () {
