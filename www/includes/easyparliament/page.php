@@ -495,6 +495,7 @@ class PAGE {
         ?>
 
         <body<?php echo $DATA->page_metadata($this_page, 'responsive') ? ' class="responsive"' : ''; ?>>
+            <a href="#content" class="sr-only focus:not-sr-only focus:!absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:!px-4 focus:!py-2 focus:text-base focus:font-semibold focus:!text-teal-700 focus:outline focus:outline-2 focus:outline-teal-700">Skip to content</a>
             <div id="container" class="!box-border flex min-h-screen flex-col">
                 <?php
                 twfy_debug("PAGE", "This page: $this_page");
