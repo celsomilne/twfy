@@ -73,7 +73,7 @@ EOF
 fi
 
 # Update the XML sitemaps to keep the search engines informed
-../../openaustralia-parser/bin/run sitemap.rb
+(cd .. && php artisan sitemap:generate)
 
 echo -n "Whole thing done time: "
 date +"%Y-%m-%d %H:%M:%S"
