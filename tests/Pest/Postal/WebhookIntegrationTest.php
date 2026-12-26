@@ -6,8 +6,8 @@
  * fakes Postal's key set address. Uses fictional addresses.
  */
 
-require_once __DIR__ . '/../../bootstrap.php';
-require_once __DIR__ . '/../Support/PostalFixtures.php';
+require_once __DIR__.'/../../bootstrap.php';
+require_once __DIR__.'/../Support/PostalFixtures.php';
 
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;

@@ -20,8 +20,8 @@ use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
  * @property int|null $type
  * @property int|null $visible
  */
-class Glossary extends Model {
-
+class Glossary extends Model
+{
     use HasUtcTimestamps;
 
     protected $table = 'glossary';
@@ -48,37 +48,37 @@ class Glossary extends Model {
      *
      * Each row has glossary_id, title, body, contributor_name and user_id.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Glossary> $query
-     *   The query to narrow.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Glossary>
-     *   The same query, joined to the queue.
+     * @param  Builder<Glossary>  $query
+     *                                    The query to narrow.
+     * @return Builder<Glossary>
+     *                           The same query, joined to the queue.
      */
-    public function scopeApproved(Builder $query): Builder {
+    public function scopeApproved(Builder $query): Builder
+    {
         return $query->where('glossary.visible', 1)
-          ->join('editqueue', 'editqueue.glossary_id', '=', 'glossary.glossary_id')
-          ->where('editqueue.approved', 1)
-          ->orderBy('glossary.title')
-          ->orderBy('editqueue.submitted')
-          ->orderBy('editqueue.edit_id')
-          ->select('glossary.glossary_id', 'glossary.title', 'glossary.body', 'glossary.contributor_name', 'editqueue.user_id');
+            ->join('editqueue', 'editqueue.glossary_id', '=', 'glossary.glossary_id')
+            ->where('editqueue.approved', 1)
+            ->orderBy('glossary.title')
+            ->orderBy('editqueue.submitted')
+            ->orderBy('editqueue.edit_id')
+            ->select('glossary.glossary_id', 'glossary.title', 'glossary.body', 'glossary.contributor_name', 'editqueue.user_id');
     }
 
     /**
      * The approved terms, one for each term even when it has more than one approved queue entry.
      *
-     * @param string $titleContains
-     *   Keeps only terms whose title contains this text, when it is not empty.
-     *
-     * @return \Illuminate\Support\Collection<int, Glossary>
-     *   The terms, by title.
+     * @param  string  $titleContains
+     *                                 Keeps only terms whose title contains this text, when it is not empty.
+     * @return Collection<int, Glossary>
+     *                                   The terms, by title.
      */
-    public static function approvedTerms(string $titleContains = ''): Collection {
+    public static function approvedTerms(string $titleContains = ''): Collection
+    {
         $query = static::approved();
         if ($titleContains !== '') {
-            $query->where('glossary.title', 'like', '%' . addcslashes($titleContains, '%_\\') . '%');
+            $query->where('glossary.title', 'like', '%'.addcslashes($titleContains, '%_\\').'%');
         }
+
         return $query->get()->unique('glossary_id')->values();
     }
-
 }

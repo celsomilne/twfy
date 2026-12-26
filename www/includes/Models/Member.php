@@ -28,7 +28,6 @@ use OpenAustralia\TWFY\Support\StoredText;
  */
 class Member extends Model
 {
-
     use HasUtcTimestamps;
 
     /**

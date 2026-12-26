@@ -11,21 +11,21 @@ namespace OpenAustralia\TWFY;
  * comes from the infrastructure export, holds real personal data, and is never
  * committed. The rule for what counts matches the webhook's.
  */
-class SuppressionImport {
-
+class SuppressionImport
+{
     const REASON = 'imported_from_postal_history';
 
     /**
      * Imports a CSV file. Safe to run twice.
      *
-     * @param string $path
-     *   The CSV file, with or without a header row.
-     *
+     * @param  string  $path
+     *                        The CSV file, with or without a header row.
      * @return int[]
-     *   Counts only, never addresses: imported, already_suppressed,
-     *   skipped_blames_our_server, skipped_no_reply, skipped_already_lifted and invalid.
+     *               Counts only, never addresses: imported, already_suppressed,
+     *               skipped_blames_our_server, skipped_no_reply, skipped_already_lifted and invalid.
      */
-    public static function fromFile(string $path): array {
+    public static function fromFile(string $path): array
+    {
         $handle = self::open($path);
 
         $counts = [
@@ -51,34 +51,35 @@ class SuppressionImport {
     /**
      * Opens the import file for reading.
      *
-     * @param string $path
-     *   The CSV file.
-     *
+     * @param  string  $path
+     *                        The CSV file.
      * @return resource
-     *   The open file.
+     *                  The open file.
      *
-     * @throws \OpenAustralia\TWFY\SuppressionImportException
-     *   If the file can't be read.
+     * @throws SuppressionImportException
+     *                                    If the file can't be read.
      */
-    private static function open(string $path) {
+    private static function open(string $path)
+    {
         $handle = is_file($path) && is_readable($path) ? fopen($path, 'r') : false;
         if ($handle === false) {
             throw new SuppressionImportException('Could not read the import file.');
         }
+
         return $handle;
     }
 
     /**
      * Imports one row.
      *
-     * @param array $row
-     *   The row as read from the CSV file.
-     *
+     * @param  array  $row
+     *                      The row as read from the CSV file.
      * @return string|null
-     *   The name of the count this row belongs to, or null for a blank line or
-     *   the header row, which aren't counted.
+     *                     The name of the count this row belongs to, or null for a blank line or
+     *                     the header row, which aren't counted.
      */
-    private static function importRow(array $row): ?string {
+    private static function importRow(array $row): ?string
+    {
         if ($row === [null]) {
             // A blank line.
             return null;
@@ -111,6 +112,7 @@ class SuppressionImport {
         }
 
         $suppressed = EmailSuppressions::suppress($address, self::REASON, null, $reply, $failedAt);
+
         return $suppressed ? 'imported' : 'already_suppressed';
     }
 
@@ -119,9 +121,10 @@ class SuppressionImport {
      * date can't be read. A bad date shouldn't lose a suppression we know is
      * right.
      */
-    private static function failureTime(string $date): ?string {
+    private static function failureTime(string $date): ?string
+    {
         $timestamp = strtotime(trim($date));
+
         return $timestamp === false ? null : gmdate('Y-m-d H:i:s', $timestamp);
     }
-
 }

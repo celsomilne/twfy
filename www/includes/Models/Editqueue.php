@@ -26,8 +26,8 @@ use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
  * @property string|null $decided
  * @property string|null $reason
  */
-class Editqueue extends Model {
-
+class Editqueue extends Model
+{
     use HasUtcTimestamps;
 
     protected $table = 'editqueue';
@@ -58,7 +58,8 @@ class Editqueue extends Model {
      * The glossary credits this copy and never the account's name when it is shown, so renaming an account, or
      * someone taking one over, can't change who a term credits.
      */
-    protected static function booted(): void {
+    protected static function booted(): void
+    {
         static::creating(function (Editqueue $edit): void {
             if ($edit->contributor_name === null && $edit->user_id !== null) {
                 $edit->contributor_name = User::find($edit->user_id)?->fullName();
@@ -75,25 +76,26 @@ class Editqueue extends Model {
      *
      * Each row has edit_id, user_id, contributor_name, glossary_id, title, body and submitted.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Editqueue> $query
-     *   The query to narrow.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Editqueue>
-     *   The same query, narrowed to the undecided submissions.
+     * @param  Builder<Editqueue>  $query
+     *                                     The query to narrow.
+     * @return Builder<Editqueue>
+     *                            The same query, narrowed to the undecided submissions.
      */
-    public function scopePending(Builder $query): Builder {
+    public function scopePending(Builder $query): Builder
+    {
         return $query->whereNull('editqueue.approved')
-          ->orderByDesc('editqueue.submitted')
-          ->select('editqueue.edit_id', 'editqueue.user_id', 'editqueue.contributor_name', 'editqueue.glossary_id', 'editqueue.title', 'editqueue.body', 'editqueue.submitted');
+            ->orderByDesc('editqueue.submitted')
+            ->select('editqueue.edit_id', 'editqueue.user_id', 'editqueue.contributor_name', 'editqueue.glossary_id', 'editqueue.title', 'editqueue.body', 'editqueue.submitted');
     }
 
     /**
      * Makes a pending submission a visible glossary term, and records who approved it.
      *
-     * @param int $editor_id
-     *   The user who approved it.
+     * @param  int  $editor_id
+     *                          The user who approved it.
      */
-    public function approve(int $editor_id): void {
+    public function approve(int $editor_id): void
+    {
         $this->getConnection()->transaction(function () use ($editor_id) {
             $now = date('Y-m-d H:i:s');
             // The term gets the name copied at submission, never the account's name now, so a later rename or
@@ -106,11 +108,11 @@ class Editqueue extends Model {
     /**
      * Turns down a pending submission, and records who did.
      *
-     * @param int $editor_id
-     *   The user who declined it.
+     * @param  int  $editor_id
+     *                          The user who declined it.
      */
-    public function decline(int $editor_id): void {
+    public function decline(int $editor_id): void
+    {
         $this->update(['editor_id' => $editor_id, 'approved' => false, 'decided' => date('Y-m-d H:i:s')]);
     }
-
 }

@@ -16,8 +16,8 @@ use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
  * @property string $suppressed_at
  * @property string|null $lifted_at
  */
-class EmailSuppression extends Model {
-
+class EmailSuppression extends Model
+{
     use HasUtcTimestamps;
 
     protected $table = 'email_suppressions';
@@ -32,5 +32,4 @@ class EmailSuppression extends Model {
         'suppressed_at',
         'lifted_at',
     ];
-
 }

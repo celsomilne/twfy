@@ -26,8 +26,8 @@ use OpenAustralia\TWFY\Models\Concerns\HasUtcTimestamps;
  * @property string|null $deleted_at
  * @property string $reason
  */
-class ApiKey extends Model {
-
+class ApiKey extends Model
+{
     use HasUtcTimestamps;
 
     /**
@@ -65,8 +65,9 @@ class ApiKey extends Model {
     /**
      * Makes a new key for someone, which expires after the given number of days.
      */
-    public static function issue(int $userId, string $name, bool $commercial, string $reason, int $expiryDays): self {
-        if (!in_array($expiryDays, self::EXPIRY_DAYS, true)) {
+    public static function issue(int $userId, string $name, bool $commercial, string $reason, int $expiryDays): self
+    {
+        if (! in_array($expiryDays, self::EXPIRY_DAYS, true)) {
             throw new \InvalidArgumentException("Unsupported expiry: $expiryDays days");
         }
 
@@ -84,7 +85,8 @@ class ApiKey extends Model {
     /**
      * A random key, unused so far.
      */
-    public static function newKey(): string {
+    public static function newKey(): string
+    {
         do {
             $key = '';
             for ($i = 0; $i < self::KEY_LENGTH; $i++) {
@@ -98,40 +100,43 @@ class ApiKey extends Model {
     /**
      * The person the key belongs to.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<User, ApiKey>
-     *   The relationship.
+     * @return BelongsTo<User, ApiKey>
+     *                                 The relationship.
      */
-    public function user(): BelongsTo {
+    public function user(): BelongsTo
+    {
         return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 
     /**
      * The calls made with the key.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<ApiStat, ApiKey>
-     *   The relationship.
+     * @return HasMany<ApiStat, ApiKey>
+     *                                  The relationship.
      */
-    public function stats(): HasMany {
+    public function stats(): HasMany
+    {
         return $this->hasMany(ApiStat::class, 'api_key', 'api_key');
     }
 
     /**
      * Keys their owner hasn't deleted.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<ApiKey> $query
-     *   The query to narrow.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<ApiKey>
-     *   The same query, without deleted keys.
+     * @param  Builder<ApiKey>  $query
+     *                                  The query to narrow.
+     * @return Builder<ApiKey>
+     *                         The same query, without deleted keys.
      */
-    public function scopeNotDeleted(Builder $query): Builder {
+    public function scopeNotDeleted(Builder $query): Builder
+    {
         return $query->whereNull('deleted_at');
     }
 
     /**
      * Deletes the key: it stops working at once, but stays in the table so its usage still adds up.
      */
-    public function softDelete(): void {
+    public function softDelete(): void
+    {
         $this->update(['deleted_at' => DB::raw('NOW()')]);
         $this->refresh();
     }
@@ -139,14 +144,16 @@ class ApiKey extends Model {
     /**
      * Whether its owner has deleted the key.
      */
-    public function isDeleted(): bool {
+    public function isDeleted(): bool
+    {
         return $this->deleted_at !== null;
     }
 
     /**
      * Whether the key has passed its expiry. A key with none never expires.
      */
-    public function isExpired(): bool {
+    public function isExpired(): bool
+    {
         $expiry = $this->expiry();
 
         return $expiry !== null && $expiry->isPast();
@@ -155,7 +162,8 @@ class ApiKey extends Model {
     /**
      * What the key is for: commercial or non-commercial use, or neither for an old key that stored -1.
      */
-    public function useLabel(): string {
+    public function useLabel(): string
+    {
         return match ((int) $this->getRawOriginal('commercial')) {
             1 => 'Commercial use',
             -1 => 'Use not recorded',
@@ -166,26 +174,28 @@ class ApiKey extends Model {
     /**
      * When the key expires, in the site's time zone, or null if it never does.
      */
-    public function expiry(): ?Carbon {
+    public function expiry(): ?Carbon
+    {
         return self::fromUtc($this->expires_at);
     }
 
     /**
      * When the key was made, in the site's time zone.
      */
-    public function createdAt(): ?Carbon {
+    public function createdAt(): ?Carbon
+    {
         return self::fromUtc($this->created);
     }
 
     /**
      * Reads a UTC date the database wrote, in the site's time zone.
      */
-    private static function fromUtc(?string $value): ?Carbon {
+    private static function fromUtc(?string $value): ?Carbon
+    {
         if ($value === null || $value === '') {
             return null;
         }
 
         return Carbon::parse($value, 'UTC')->setTimezone(date_default_timezone_get());
     }
-
 }
