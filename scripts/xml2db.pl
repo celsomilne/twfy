@@ -512,7 +512,6 @@ sub check_extra_gids
                         my $vital = 0;
                         # check no comments, votes etc.
                         for my $entry (["comments", "epobject_id",],
-                                           ["anonvotes", "epobject_id",],
                                            ["editqueue", "epobject_id_l",],
                                            ["editqueue", "epobject_id_h",],
                                            ) {
@@ -580,7 +579,6 @@ sub delete_redirected_gids {
 
                 # move comments and votes and so forth to redirected gid destination
                 for my $entry (["comments", "epobject_id",],
-                                   ["anonvotes", "epobject_id",],
                                    ["editqueue", "epobject_id_l",],
                                    ["editqueue", "epobject_id_h",],
                                    ) {
@@ -613,21 +611,6 @@ sub delete_redirected_gids {
 sub update_eid {
         my ($table, $field, $old_epobjectid, $new_epobjectid) = @_;
         print "updating epobject id from $old_epobjectid => $new_epobjectid\n" unless $cronquiet;
-        if ($table eq 'anonvotes') {
-                my $epalready = $dbh->prepare("SELECT epobject_id,yes_votes,no_votes FROM anonvotes WHERE epobject_id=?");
-                $epalready->execute($new_epobjectid);
-                my @arr = $epalready->fetchrow_array();
-                if ($arr[0]) {
-                        my $epdelete = $dbh->prepare('DELETE FROM anonvotes WHERE epobject_id=?');
-                        $epdelete->execute($new_epobjectid);
-                        $epdelete->finish();
-                        my $epuse_updateid = $dbh->prepare("UPDATE anonvotes SET yes_votes=yes_votes+$arr[1],
-                                no_votes=no_votes+$arr[2], epobject_id=? WHERE epobject_id = ?");
-                        $epuse_updateid->execute($new_epobjectid, $old_epobjectid);
-                        $epuse_updateid->finish();
-                        return;
-                }
-        }
         my $epuse_updateid = $dbh->prepare("UPDATE $table SET $field = ? WHERE $field = ?");
         $epuse_updateid->execute($new_epobjectid, $old_epobjectid);
         $epuse_updateid->finish();

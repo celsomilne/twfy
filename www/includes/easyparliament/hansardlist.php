@@ -2731,35 +2731,6 @@ class StandingCommittee extends DEBATELIST
         $this->url = urlencode($session).'/'.urlencode($title);
     }
 
-    public function _get_committee($bill_id)
-    {
-        include_once __DIR__.'/../easyparliament/member.php';
-        $q = parlDBQuery('SELECT COUNT(*) AS c from hansard WHERE major=6 AND minor=?
-            AND htype=10', $bill_id);
-        $sittings = $q->field(0, 'c');
-        $q = parlDBQuery('SELECT member_id,SUM(attending) AS attending, SUM(chairman) AS chairman
-			from pbc_members WHERE bill_id=?
-            GROUP BY member_id', $bill_id);
-        $comm = ['sittings' => $sittings];
-        for ($i = 0; $i < $q->rows(); $i++) {
-            $member_id = $q->field($i, 'member_id');
-            $mp = new MEMBER(['member_id' => $member_id]);
-            $attending = $q->field($i, 'attending');
-            $chairman = $q->field($i, 'chairman');
-            $arr = [
-                'name' => $mp->full_name(),
-                'attending' => $attending,
-            ];
-            if ($chairman) {
-                $comm['chairmen'][$member_id] = $arr;
-            } else {
-                $comm['members'][$member_id] = $arr;
-            }
-        }
-
-        return $comm;
-    }
-
     public function _get_data_by_bill($args)
     {
         global $DATA, $this_page;
@@ -2800,7 +2771,6 @@ class StandingCommittee extends DEBATELIST
         }
         $data['info']['bill'] = $args['title'];
         $data['info']['major'] = $this->major;
-        $data['info']['committee'] = $this->_get_committee($args['id']);
         $DATA->set_page_metadata($this_page, 'title', $args['title']);
 
         return $data;

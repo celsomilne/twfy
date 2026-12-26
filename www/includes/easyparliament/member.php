@@ -445,31 +445,6 @@ class MEMBER
             $this->extra_info['reading_age'] .= '&ndash;'.($this->extra_info['reading_year'] + 5);
         }
 
-        // Public Bill Committees.
-        $pbcRows = DB::table('pbc_members')
-            ->join('bills', 'pbc_members.bill_id', '=', 'bills.id')
-            ->where('member_id', $this->member_id())
-            ->groupBy('pbc_members.bill_id', 'bills.session', 'bills.title')
-            ->select('pbc_members.bill_id', 'bills.session', 'bills.title')
-            ->selectRaw('SUM(attending) AS a')
-            ->selectRaw('SUM(chairman) AS c')
-            ->get();
-        $this->extra_info['pbc'] = [];
-        foreach ($pbcRows as $row) {
-            $bill_id = $row->bill_id;
-            $c = DB::table('hansard')->where('major', 6)->where('minor', $bill_id)->where('htype', 10)->count();
-            $title = $row->title;
-            $attending = $row->a;
-            $chairman = $row->c;
-            $this->extra_info['pbc'][$bill_id] = [
-                'title' => $title,
-                'session' => $row->session,
-                'attending' => $attending,
-                'chairman' => ($chairman > 0),
-                'outof' => $c,
-            ];
-        }
-
     }
 
     /**

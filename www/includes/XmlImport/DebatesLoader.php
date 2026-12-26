@@ -375,13 +375,12 @@ class DebatesLoader {
      */
     private const REFERENCES = [
         ['comments', 'epobject_id'],
-        ['anonvotes', 'epobject_id'],
         ['editqueue', 'epobject_id_l'],
         ['editqueue', 'epobject_id_h'],
     ];
 
     /**
-     * Moves comments and votes from each redirected gid to where it now points, then deletes the old row.
+     * Moves comments and glossary edits from each redirected gid to where it now points, then deletes the old row.
      */
     private function deleteRedirectedGids(): void {
         ksort($this->redirects, SORT_STRING);
@@ -411,22 +410,10 @@ class DebatesLoader {
     }
 
     /**
-     * Points rows in $table at a new epobject. Anonymous votes on both are added together.
+     * Points rows in $table at a new epobject.
      */
     private function moveReferences(string $table, string $field, int $oldId, int $newId): void {
         $this->messages->info("updating epobject id from $oldId => $newId\n");
-        if ($table === 'anonvotes') {
-            $already = Capsule::table('anonvotes')->where('epobject_id', $newId)->first();
-            if ($already) {
-                Capsule::table('anonvotes')->where('epobject_id', $newId)->delete();
-                Capsule::table('anonvotes')->where('epobject_id', $oldId)->update([
-                    'yes_votes' => Capsule::raw('yes_votes + ' . (int) $already->yes_votes),
-                    'no_votes' => Capsule::raw('no_votes + ' . (int) $already->no_votes),
-                    'epobject_id' => $newId,
-                ]);
-                return;
-            }
-        }
         Capsule::table($table)->where($field, $oldId)->update([$field => $newId]);
     }
 

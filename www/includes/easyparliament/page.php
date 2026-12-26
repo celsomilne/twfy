@@ -1668,22 +1668,6 @@ class PAGE {
                         answered by departments)</small></p><?php
             }
 
-            // Public Bill Committees.
-            if (count($extra_info['pbc'])) {
-                $topics_block_empty = false;
-                print '<h5>Public Bill Committees <small>(sittings attended)</small></h5> <ul>';
-                foreach ($extra_info['pbc'] as $bill_id => $arr) {
-                    print '<li>';
-                    if ($arr['chairman']) {
-                        print 'Chairman, ';
-                    }
-                    print '<a href="/pbc/' . $arr['session'] . '/' . urlencode($arr['title']) . '">'
-                        . $arr['title'] . ' Committee</a> <small>(' . $arr['attending']
-                        . ' out of ' . $arr['outof'] . ')</small>';
-                }
-                print '</ul>';
-            }
-
             if ($topics_block_empty) {
                 print "<p><em>This MP is not currently on any select <!-- or public bill --> committee
                     and has had no written questions answered for which we know the department or subject.</em></p>";
