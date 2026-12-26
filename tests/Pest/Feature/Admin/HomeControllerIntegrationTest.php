@@ -5,8 +5,8 @@
  * The admin home page, from the controller to the HTML.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
 
 use OpenAustralia\TWFY\Admin\HomeController;
 use OpenAustralia\TWFY\Models\User;
@@ -16,7 +16,7 @@ uses(AdminControllerTestCase::class);
 describe('HomeController::index()', function () {
     beforeEach(function () {
         User::create(['firstname' => '<script>alert(1)</script>', 'lastname' => 'X', 'email' => 'xss@example.invalid', 'confirmed' => 1, 'registrationtime' => '2099-01-01 00:00:00']);
-        $this->html = $this->render(fn () => (new HomeController())->index());
+        $this->html = $this->render(fn () => (new HomeController)->index());
     });
 
     it('draws the page around the stats', function () {

@@ -5,14 +5,14 @@
  * The link that lets keyboard and screen reader users skip the header and menu.
  */
 
-require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
+require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
 
 uses(PageRenderingIntegrationTestCase::class);
 
 describe('the skip link', function () {
     beforeEach(function () {
-        $document = new DOMDocument();
-        $document->loadHTML($this->assertPageRenders(realpath(__DIR__ . '/../../../../www/docs/api/index.php')), LIBXML_NOERROR);
+        $document = new DOMDocument;
+        $document->loadHTML($this->assertPageRenders(realpath(__DIR__.'/../../../../www/docs/api/index.php')), LIBXML_NOERROR);
         $this->page = new DOMXPath($document);
     });
 
