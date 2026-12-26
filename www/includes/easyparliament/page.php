@@ -1254,11 +1254,6 @@ class PAGE {
             $help_links[] = '<a href="/?show_mobile">Mobile OA</a>';
         }
 
-        $user_agent = (isset($_SERVER['HTTP_USER_AGENT'])) ? strtolower($_SERVER['HTTP_USER_AGENT']) : '';
-        if (stristr($user_agent, 'Firefox/')) {
-            $help_links[] = '<a href="http://mycroft.mozdev.org/download.html?name=openaustralia">Add search to Firefox</a>';
-        }
-
         $dev_links = [
             '<a href="' . WEBPATH . 'api/">API</a> / <a href="https://data.openaustralia.org.au">XML</a>',
             '<a href="https://software.openaustralia.org">Source code</a>',
