@@ -5,7 +5,7 @@
  * Loading a saved South Australian sitting day into the database. The day is made up, with fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -28,7 +28,8 @@ const SA_LOADER_DATE = '2026-11-26';
 /**
  * A fictional subject: a talker's speech, and The Speaker.
  */
-function sa_loader_subject(string $proceeding, string $subject, string $stage = 'published'): string {
+function sa_loader_subject(string $proceeding, string $subject, string $stage = 'published'): string
+{
     return <<<XML
       <hansard schemaVersion="4.0"><reviewStage>$stage</reviewStage>
         <proceeding><name>$proceeding</name>
@@ -48,30 +49,31 @@ function sa_loader_subject(string $proceeding, string $subject, string $stage = 
 /**
  * Saves a day like fetch-sa.rb does.
  *
- * @param string $directory
- *   Where to save it.
- * @param array<int, string> $subjects
- *   Each subject's index and XML.
- * @param list<int> $listed
- *   The indices the table of contents lists, if not every subject's.
+ * @param  string  $directory
+ *                             Where to save it.
+ * @param  array<int, string>  $subjects
+ *                                        Each subject's index and XML.
+ * @param  list<int>  $listed
+ *                             The indices the table of contents lists, if not every subject's.
  */
-function sa_loader_save_day(string $directory, array $subjects, ?array $listed = null): void {
-    File::ensureDirectoryExists($directory . '/subjects');
-    File::put($directory . '/event.json', json_encode([
+function sa_loader_save_day(string $directory, array $subjects, ?array $listed = null): void
+{
+    File::ensureDirectoryExists($directory.'/subjects');
+    File::put($directory.'/event.json', json_encode([
         'houseCode' => 'lh',
         'date' => SA_LOADER_DATE,
         'pdfUrl' => 'https://hansardsearch.parliament.sa.gov.au/api/hansard/lh/2026-11-26/pdf',
         'subjectCount' => 99,
     ]));
     $entries = array_map(fn (int $index): array => ['type' => 'subject', 'names' => ["Topic $index"], 'index' => $index], $listed ?? array_keys($subjects));
-    File::put($directory . '/toc.json', json_encode(['date' => SA_LOADER_DATE, 'proceedings' => [['name' => 'Business', 'subjects' => $entries]]]));
+    File::put($directory.'/toc.json', json_encode(['date' => SA_LOADER_DATE, 'proceedings' => [['name' => 'Business', 'subjects' => $entries]]]));
     foreach ($subjects as $index => $xml) {
         File::put("$directory/subjects/$index.xml", $xml);
     }
 }
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/sa-loader-spec-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/sa-loader-spec-'.uniqid();
     $this->loader = new SaDayLoader(new HansardRowWriter(new Messages(true), true));
     $this->items = fn () => Hansard::onDay(SaChamber::HouseOfAssembly->major(), SA_LOADER_DATE)->orderBy('hpos')->get();
     $this->subjects = [
@@ -109,7 +111,7 @@ describe('SaDayLoader::load()', function () {
 
         it('makes a member row for a new speaker', function () {
             expect(Member::find(5090011)?->only(['house', 'person_id', 'title', 'last_name', 'constituency']))
-              ->toBe(['house' => 7, 'person_id' => 5009001, 'title' => 'Ms', 'last_name' => 'Placeholder', 'constituency' => 'Exampleton']);
+                ->toBe(['house' => 7, 'person_id' => 5009001, 'title' => 'Ms', 'last_name' => 'Placeholder', 'constituency' => 'Exampleton']);
         });
 
         it('reports the speaker missing from the files', function () {
@@ -164,7 +166,7 @@ describe('SaDayLoader::load()', function () {
         beforeEach(function () {
             sa_loader_save_day($this->directory, $this->subjects);
             $this->loader->load($this->directory);
-            File::delete($this->directory . '/subjects/2.xml');
+            File::delete($this->directory.'/subjects/2.xml');
             $this->result = $this->loader->load($this->directory);
         });
 
@@ -181,7 +183,7 @@ describe('SaDayLoader::load()', function () {
         beforeEach(function () {
             sa_loader_save_day($this->directory, $this->subjects);
             $this->loader->load($this->directory);
-            File::delete($this->directory . '/subjects/2.xml');
+            File::delete($this->directory.'/subjects/2.xml');
             sa_loader_save_day($this->directory, [1 => $this->subjects[1]]);
             $this->result = $this->loader->load($this->directory);
         });
@@ -194,9 +196,9 @@ describe('SaDayLoader::load()', function () {
 
 describe('hansard:load-sa', function () {
     beforeEach(function () {
-        sa_loader_save_day($this->directory . '/sa_house_of_assembly_debates/' . SA_LOADER_DATE, $this->subjects);
-        File::ensureDirectoryExists($this->directory . '/vic_legislative_assembly_debates/2026-09-24');
-        File::put($this->directory . '/vic_legislative_assembly_debates/2026-09-24/event.json', json_encode(['title' => '24 September 2026', 'house' => 10]));
+        sa_loader_save_day($this->directory.'/sa_house_of_assembly_debates/'.SA_LOADER_DATE, $this->subjects);
+        File::ensureDirectoryExists($this->directory.'/vic_legislative_assembly_debates/2026-09-24');
+        File::put($this->directory.'/vic_legislative_assembly_debates/2026-09-24/event.json', json_encode(['title' => '24 September 2026', 'house' => 10]));
         $this->exit = Artisan::call('hansard:load-sa', ['paths' => [$this->directory]]);
     });
 
@@ -205,7 +207,7 @@ describe('hansard:load-sa', function () {
     });
 
     it('says which day it is loading', function () {
-        expect(Artisan::output())->toContain('Loading ' . SA_LOADER_DATE);
+        expect(Artisan::output())->toContain('Loading '.SA_LOADER_DATE);
     });
 
     it('leaves other states\' days alone', function () {
@@ -215,7 +217,7 @@ describe('hansard:load-sa', function () {
 
 describe('hansard:load-sa and import errors', function () {
     beforeEach(function () {
-        $this->day = $this->directory . '/sa_house_of_assembly_debates/' . SA_LOADER_DATE;
+        $this->day = $this->directory.'/sa_house_of_assembly_debates/'.SA_LOADER_DATE;
         $this->errors = fn (): int => ImportError::where('hdate', SA_LOADER_DATE)->where('major', SaChamber::HouseOfAssembly->major())->where('source', 'loader')->count();
     });
 

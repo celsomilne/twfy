@@ -5,7 +5,7 @@
  * Loading a saved ACT sitting day into the database. The day is made up, with fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -28,7 +28,8 @@ const ACT_LOADER_DATE = '2026-12-03';
  * A fictional day, as fetch-act.rb writes day.xml: the opening, a question, an answer by someone not matched, and a
  * division.
  */
-function act_loader_day(string $date = ACT_LOADER_DATE, string $extra = '', string $draft = 'false'): string {
+function act_loader_day(string $date = ACT_LOADER_DATE, string $extra = '', string $draft = 'false'): string
+{
     return <<<XML
       <?xml version="1.0" encoding="UTF-8"?>
       <day date="$date" draft="$draft">
@@ -46,14 +47,15 @@ function act_loader_day(string $date = ACT_LOADER_DATE, string $extra = '', stri
 /**
  * Saves a day like fetch-act.rb does.
  */
-function act_loader_save_day(string $directory, string $xml, bool $draft = false, string $date = ACT_LOADER_DATE): void {
+function act_loader_save_day(string $directory, string $xml, bool $draft = false, string $date = ACT_LOADER_DATE): void
+{
     File::ensureDirectoryExists($directory);
-    File::put($directory . '/event.json', json_encode(['date' => $date, 'draft' => $draft, 'pdf' => 'https://example.org/sample-day.pdf']));
-    File::put($directory . '/day.xml', $xml);
+    File::put($directory.'/event.json', json_encode(['date' => $date, 'draft' => $draft, 'pdf' => 'https://example.org/sample-day.pdf']));
+    File::put($directory.'/day.xml', $xml);
 }
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/act-loader-spec-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/act-loader-spec-'.uniqid();
     $this->loader = new PdfDayLoader(new HansardRowWriter(new Messages(true), true), ActChamber::LegislativeAssembly);
     $this->items = fn () => Hansard::where('major', ActChamber::LegislativeAssembly->major())->orderBy('hdate')->orderBy('hpos')->get();
     $this->memberId = StateMembers::memberId(State::AustralianCapitalTerritory, 9, ActChamber::LegislativeAssembly);
@@ -143,10 +145,10 @@ describe('PdfDayLoader::load()', function () {
 
 describe('hansard:load-act', function () {
     beforeEach(function () {
-        act_loader_save_day($this->directory . '/act_legislative_assembly_debates/' . ACT_LOADER_DATE, act_loader_day());
-        act_loader_save_day($this->directory . '/act_legislative_assembly_debates/2026-12-01', act_loader_day('2026-12-01'), date: '2026-12-01');
-        File::ensureDirectoryExists($this->directory . '/vic_legislative_assembly_debates/2026-09-24');
-        File::put($this->directory . '/vic_legislative_assembly_debates/2026-09-24/event.json', json_encode(['title' => '24 September 2026', 'house' => 10]));
+        act_loader_save_day($this->directory.'/act_legislative_assembly_debates/'.ACT_LOADER_DATE, act_loader_day());
+        act_loader_save_day($this->directory.'/act_legislative_assembly_debates/2026-12-01', act_loader_day('2026-12-01'), date: '2026-12-01');
+        File::ensureDirectoryExists($this->directory.'/vic_legislative_assembly_debates/2026-09-24');
+        File::put($this->directory.'/vic_legislative_assembly_debates/2026-09-24/event.json', json_encode(['title' => '24 September 2026', 'house' => 10]));
         $this->exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory], '--from' => '2026-12-02']);
     });
 
@@ -197,9 +199,9 @@ describe('when a shorter proof arrives', function () {
 
 describe('after an interrupted swap', function () {
     beforeEach(function () {
-        act_loader_save_day($this->directory . '/' . ACT_LOADER_DATE, act_loader_day());
+        act_loader_save_day($this->directory.'/'.ACT_LOADER_DATE, act_loader_day());
         foreach (['.tmp', '.old'] as $suffix) {
-            act_loader_save_day($this->directory . '/' . ACT_LOADER_DATE . $suffix, '<broken/>');
+            act_loader_save_day($this->directory.'/'.ACT_LOADER_DATE.$suffix, '<broken/>');
         }
         $this->exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
     });
@@ -215,7 +217,7 @@ describe('after an interrupted swap', function () {
 
 it('rejects ambiguous proof status', function (array $event, string $draft) {
     act_loader_save_day($this->directory, act_loader_day(draft: $draft));
-    File::put($this->directory . '/event.json', json_encode(['date' => ACT_LOADER_DATE] + $event));
+    File::put($this->directory.'/event.json', json_encode(['date' => ACT_LOADER_DATE] + $event));
     $exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
     expect([$exit, ($this->items)()->count()])->toBe([1, 0]);
 })->with([

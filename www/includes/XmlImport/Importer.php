@@ -13,8 +13,8 @@ use OpenAustralia\TWFY\Models\Hansard;
  *
  * A day that fails is recorded in import_errors, and the load carries on with the next day.
  */
-class Importer {
-
+class Importer
+{
     /**
      * How many days failed to load.
      */
@@ -23,30 +23,30 @@ class Importer {
     /**
      * Creates an importer.
      *
-     * @param \OpenAustralia\TWFY\XmlImport\Options $options
-     *   The command-line options.
-     * @param \OpenAustralia\TWFY\XmlImport\Messages $messages
-     *   Where progress is printed.
-     * @param string $dataDirectory
-     *   The parser's output directory with a trailing slash. It holds scrapedxml/.
-     * @param string $membersDirectory
-     *   The directory of the members files, with a trailing slash.
+     * @param  Options  $options
+     *                            The command-line options.
+     * @param  Messages  $messages
+     *                              Where progress is printed.
+     * @param  string  $dataDirectory
+     *                                 The parser's output directory with a trailing slash. It holds scrapedxml/.
+     * @param  string  $membersDirectory
+     *                                    The directory of the members files, with a trailing slash.
      */
     public function __construct(
-      private readonly Options $options,
-      private readonly Messages $messages,
-      private readonly string $dataDirectory,
-      private readonly string $membersDirectory,
-    ) {
-    }
+        private readonly Options $options,
+        private readonly Messages $messages,
+        private readonly string $dataDirectory,
+        private readonly string $membersDirectory,
+    ) {}
 
     /**
      * Runs the load the options ask for.
      *
      * @return int
-     *   How many days failed to load. They are in import_errors.
+     *             How many days failed to load. They are in import_errors.
      */
-    public function run(): int {
+    public function run(): int
+    {
         self::deleteLonelyEpobjects($this->messages);
 
         $houses = array_filter([
@@ -63,21 +63,23 @@ class Importer {
         if ($this->options->members) {
             (new MembersLoader($this->messages, $this->membersDirectory))->load();
         }
+
         return $this->failedDays;
     }
 
     /**
      * Says what the run is about to load, and where to.
      *
-     * @param array<string, list<string>> $days
-     *   Each house's days to load, oldest first.
+     * @param  array<string, list<string>>  $days
+     *                                             Each house's days to load, oldest first.
      */
-    private function describe(array $days): void {
+    private function describe(array $days): void
+    {
         $database = Hansard::query()->getConnection()->getDatabaseName();
         $this->messages->info("Loading Hansard from {$this->dataDirectory}scrapedxml/ into the $database database\n");
         foreach ($days as $house => $dates) {
-            $range = $dates === [] ? '' : ', ' . $dates[0] . ($dates[0] === end($dates) ? '' : ' to ' . end($dates));
-            $this->messages->info("  $house: " . count($dates) . (count($dates) === 1 ? ' day' : ' days') . "$range\n");
+            $range = $dates === [] ? '' : ', '.$dates[0].($dates[0] === end($dates) ? '' : ' to '.end($dates));
+            $this->messages->info("  $house: ".count($dates).(count($dates) === 1 ? ' day' : ' days')."$range\n");
         }
         if ($this->options->force) {
             $this->messages->info("  --force: rows in the database that the XML no longer has will be deleted\n");
@@ -90,21 +92,23 @@ class Importer {
     /**
      * A loader for one house's day files.
      */
-    private function loader(string $directory, int $major): DebatesLoader {
-        return new DebatesLoader($this->options, $this->messages, $this->dataDirectory . 'scrapedxml/' . $directory . '/', $major);
+    private function loader(string $directory, int $major): DebatesLoader
+    {
+        return new DebatesLoader($this->options, $this->messages, $this->dataDirectory.'scrapedxml/'.$directory.'/', $major);
     }
 
     /**
      * Loads each selected day of one house.
      *
-     * @param string $house
-     *   The house's name for the progress bar.
-     * @param \OpenAustralia\TWFY\XmlImport\DebatesLoader $loader
-     *   The house's loader.
-     * @param list<string> $dates
-     *   The days to load.
+     * @param  string  $house
+     *                         The house's name for the progress bar.
+     * @param  DebatesLoader  $loader
+     *                                 The house's loader.
+     * @param  list<string>  $dates
+     *                               The days to load.
      */
-    private function loadHouse(string $house, DebatesLoader $loader, array $dates): void {
+    private function loadHouse(string $house, DebatesLoader $loader, array $dates): void
+    {
         $major = $loader->major;
         foreach ($dates as $date) {
             $this->messages->day($house, $date);
@@ -121,7 +125,8 @@ class Importer {
     /**
      * Records that a day failed, and carries on.
      */
-    private function recordFailure(string $date, int $major, string $message): void {
+    private function recordFailure(string $date, int $major, string $message): void
+    {
         $this->failedDays++;
         $message = rtrim($message);
         $this->messages->error("ERROR loading $date (major $major): $message\n");
@@ -131,7 +136,8 @@ class Importer {
     /**
      * Deletes epobject rows that no hansard row uses, which a failed or forced load can leave behind.
      */
-    public static function deleteLonelyEpobjects(Messages $messages): void {
+    public static function deleteLonelyEpobjects(Messages $messages): void
+    {
         if (Epobject::query()->toBase()->where('type', '<>', 1)->count() > 0) {
             throw new \RuntimeException('Unknown type not 1 entries in epobject table, lots of code needs fixing');
         }
@@ -142,12 +148,11 @@ class Importer {
         }
         $messages->info("Fixing up lonely epobjects. Counts: $epobjects $hansard\n");
         $lonely = Epobject::query()->toBase()
-          ->whereNotIn('epobject_id', Hansard::query()->toBase()->select('epobject_id'))
-          ->pluck('epobject_id')->all();
-        $messages->info('Lonely epobject count: ' . count($lonely) . "\n");
+            ->whereNotIn('epobject_id', Hansard::query()->toBase()->select('epobject_id'))
+            ->pluck('epobject_id')->all();
+        $messages->info('Lonely epobject count: '.count($lonely)."\n");
         foreach (array_chunk($lonely, 1000) as $chunk) {
             Epobject::query()->toBase()->whereIn('epobject_id', $chunk)->delete();
         }
     }
-
 }

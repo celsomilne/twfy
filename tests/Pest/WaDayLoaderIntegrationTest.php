@@ -5,7 +5,7 @@
  * Loading a saved Western Australian sitting day into the database. The day is made up, with fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -29,7 +29,8 @@ const WA_LOADER_DATE = '2026-11-26';
  * A fictional talker. A member's referenceid is their register number, or the Hansard system's own id when the
  * Hansard has no number for them.
  */
-function wa_loader_talker(string $name, string $referenceId, string $words, string $role = 'member'): string {
+function wa_loader_talker(string $name, string $referenceId, string $words, string $role = 'member'): string
+{
     return <<<XML
       <talker role="$role" id="0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f" referenceid="$referenceId" kind="speech">
         <name>$name</name><electorate id="e1">Exampleton</electorate>
@@ -42,14 +43,16 @@ function wa_loader_talker(string $name, string $referenceId, string $words, stri
 /**
  * A fictional day: two subjects under one proceeding, each a member's speech and the Speaker.
  *
- * @param list<string> $subjects
- *   Each subject's name.
+ * @param  list<string>  $subjects
+ *                                  Each subject's name.
  */
-function wa_loader_day(array $subjects, string $speaker, string $stage = 'published'): string {
+function wa_loader_day(array $subjects, string $speaker, string $stage = 'published'): string
+{
     $body = '';
     foreach ($subjects as $subject) {
-        $body .= "<subject><name>$subject</name>" . $speaker . wa_loader_talker('The SPEAKER', '', 'Order!', 'office') . '</subject>';
+        $body .= "<subject><name>$subject</name>".$speaker.wa_loader_talker('The SPEAKER', '', 'Order!', 'office').'</subject>';
     }
+
     return <<<XML
       <hansard schemaVersion="4.0">
         <header><date date="2026-11-26T13:00:00+08:00" /><house>Legislative Assembly</house><reviewStage>$stage</reviewStage></header>
@@ -61,21 +64,23 @@ function wa_loader_day(array $subjects, string $speaker, string $stage = 'publis
 /**
  * Saves a day like fetch-wa.rb does.
  */
-function wa_loader_save_day(string $directory, string $xml): void {
+function wa_loader_save_day(string $directory, string $xml): void
+{
     File::ensureDirectoryExists($directory);
-    File::put($directory . '/event.json', json_encode(['sittingDate' => WA_LOADER_DATE, 'houseCode' => 'lh', 'houseName' => 'Legislative Assembly', 'hasPdf' => true, 'hasXml' => true]));
-    File::put($directory . '/day.xml', $xml);
+    File::put($directory.'/event.json', json_encode(['sittingDate' => WA_LOADER_DATE, 'houseCode' => 'lh', 'houseName' => 'Legislative Assembly', 'hasPdf' => true, 'hasXml' => true]));
+    File::put($directory.'/day.xml', $xml);
 }
 
 /**
  * Puts a member in the members files, sitting in a chamber on the day.
  */
-function wa_loader_member(int $stateId, WaChamber $chamber, string $first, string $last, string $electorate = 'Exampleton'): void {
+function wa_loader_member(int $stateId, WaChamber $chamber, string $first, string $last, string $electorate = 'Exampleton'): void
+{
     (new StateMembers(State::WesternAustralia))->save(new StateStint(StateMembers::memberId(State::WesternAustralia, $stateId, $chamber), $stateId, $chamber, 'Mr', $first, $last, $electorate, 'Sample Party', '2025-03-08', 'general_election', null, 'still_in_office'));
 }
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/wa-loader-spec-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/wa-loader-spec-'.uniqid();
     $this->loader = new WaDayLoader(new HansardRowWriter(new Messages(true), true));
     $this->items = fn () => Hansard::onDay(WaChamber::LegislativeAssembly->major(), WA_LOADER_DATE)->orderBy('hpos')->get();
     $this->numbered = wa_loader_talker('Mr Sam Placeholder', '9010', 'I move the motion.');
@@ -310,9 +315,9 @@ describe('WaDayLoader::load()', function () {
 
 describe('hansard:load-wa', function () {
     beforeEach(function () {
-        wa_loader_save_day($this->directory . '/wa_legislative_assembly_debates/' . WA_LOADER_DATE, wa_loader_day(['Example Roads', 'Example Rail'], $this->numbered));
-        File::ensureDirectoryExists($this->directory . '/sa_house_of_assembly_debates/2026-11-26');
-        File::put($this->directory . '/sa_house_of_assembly_debates/2026-11-26/event.json', json_encode(['houseCode' => 'lh', 'date' => '2026-11-26']));
+        wa_loader_save_day($this->directory.'/wa_legislative_assembly_debates/'.WA_LOADER_DATE, wa_loader_day(['Example Roads', 'Example Rail'], $this->numbered));
+        File::ensureDirectoryExists($this->directory.'/sa_house_of_assembly_debates/2026-11-26');
+        File::put($this->directory.'/sa_house_of_assembly_debates/2026-11-26/event.json', json_encode(['houseCode' => 'lh', 'date' => '2026-11-26']));
         $this->exit = Artisan::call('hansard:load-wa', ['paths' => [$this->directory]]);
     });
 
@@ -321,7 +326,7 @@ describe('hansard:load-wa', function () {
     });
 
     it('says which day it is loading', function () {
-        expect(Artisan::output())->toContain('Loading ' . WA_LOADER_DATE);
+        expect(Artisan::output())->toContain('Loading '.WA_LOADER_DATE);
     });
 
     it('leaves other states\' days alone', function () {
@@ -343,6 +348,7 @@ describe('WA historical updates', function () {
     it('replaces a proof once and protects the published day', function () {
         $load = function (string $stage) {
             wa_loader_save_day($this->directory, wa_loader_day(['Roads'], $this->numbered, $stage));
+
             return Artisan::call('hansard:load-wa', ['paths' => [$this->directory]]);
         };
         expect($load('draft'))->toBe(0);
@@ -356,7 +362,7 @@ describe('WA historical updates', function () {
 
     it('rejects invalid dates and mismatched transcripts', function (string $date, string $code) {
         wa_loader_save_day($this->directory, wa_loader_day(['Roads'], $this->numbered));
-        File::put($this->directory . '/event.json', json_encode(['sittingDate' => $date, 'houseCode' => $code]));
+        File::put($this->directory.'/event.json', json_encode(['sittingDate' => $date, 'houseCode' => $code]));
         expect(Artisan::call('hansard:load-wa', ['paths' => [$this->directory]]))->toBe(1);
         expect(($this->items)())->toHaveCount(0);
     })->with([['2026-02-31', 'lh'], ['2026-11-25', 'lh'], [WA_LOADER_DATE, 'uh']]);
@@ -366,14 +372,14 @@ it('matches a former WA name only while the same person is sitting', function ()
     wa_loader_member(100060, WaChamber::LegislativeCouncil, 'Austin Letts', 'Trump');
     $xml = wa_loader_day(['Roads'], wa_loader_talker('Hon Ben Dawkins', '', 'A question.'));
     wa_loader_save_day($this->directory, str_replace('Legislative Assembly', 'Legislative Council', $xml));
-    File::put($this->directory . '/event.json', json_encode(['sittingDate' => WA_LOADER_DATE, 'houseCode' => 'uh']));
+    File::put($this->directory.'/event.json', json_encode(['sittingDate' => WA_LOADER_DATE, 'houseCode' => 'uh']));
     expect($this->loader->load($this->directory)['members'])->toBe(1);
     expect(Hansard::onDay(702, WA_LOADER_DATE)->where('speaker_id', 8100062)->count())->toBe(1);
 });
 
 it('uses register initials only for a sitting member', function () {
     wa_loader_member(7820, WaChamber::LegislativeAssembly, 'Stuart', 'Aubrey');
-    $talkers = wa_loader_talker('Mr S.N. AUBREY', '', 'A question.') . wa_loader_talker('Mr R.H. COOK', '', 'An answer.');
+    $talkers = wa_loader_talker('Mr S.N. AUBREY', '', 'A question.').wa_loader_talker('Mr R.H. COOK', '', 'An answer.');
     wa_loader_save_day($this->directory, wa_loader_day(['Roads'], $talkers));
     expect($this->loader->load($this->directory)['unmatched'])->toBe(['Mr R.H. COOK']);
     expect(Hansard::onDay(701, WA_LOADER_DATE)->where('speaker_id', 8007821)->count())->toBe(1);

@@ -6,7 +6,7 @@
  * loading init.php.
  */
 
-require_once __DIR__ . '/SentryScrubber.php';
+require_once __DIR__.'/SentryScrubber.php';
 
 /**
  * Starts Sentry when conf/general sets SENTRY_DSN.
@@ -16,15 +16,16 @@ require_once __DIR__ . '/SentryScrubber.php';
  * handlers, and by default chains to whatever was already registered, so it adds reporting without replacing them.
  *
  * @return bool
- *   Whether Sentry was started.
+ *              Whether Sentry was started.
  */
-function sentry_init_from_conf(): bool {
-    if (!defined('SENTRY_DSN') || !SENTRY_DSN) {
+function sentry_init_from_conf(): bool
+{
+    if (! defined('SENTRY_DSN') || ! SENTRY_DSN) {
         return false;
     }
     // The full git SHA of the deployed umbrella openaustralia repo, from the REVISION file Capistrano writes at the
     // deploy root (one level above this twfy submodule). Absent in local development.
-    $revision_file = dirname(__DIR__, 3) . '/REVISION';
+    $revision_file = dirname(__DIR__, 3).'/REVISION';
     $release = is_readable($revision_file) ? trim(file_get_contents($revision_file)) : null;
 
     \Sentry\init([
@@ -41,5 +42,6 @@ function sentry_init_from_conf(): bool {
         'before_send' => 'sentry_scrub_event',
         'before_send_transaction' => 'sentry_scrub_event',
     ]);
+
     return true;
 }

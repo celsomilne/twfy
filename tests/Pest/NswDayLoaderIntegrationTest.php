@@ -5,7 +5,7 @@
  * Loading a saved NSW sitting day into the database. The days are made up, with fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -30,29 +30,31 @@ const NSW_LOADER_DATE = '2026-03-05';
 /**
  * A fragment with a heading and one speech by member 7.
  */
-function nsw_loader_fragment(string $heading, string $text): string {
+function nsw_loader_fragment(string $heading, string $text): string
+{
     return '<hansard><chamber.xscript><fragment.data><proceeding><proceedinginfo><text>Bills</text></proceedinginfo>'
-      . '<topic><speech><talk.start><talker><id>7</id><name>Ms ADA EXAMPLE</name><electorate>Exampleton</electorate>'
-      . '</talker></talk.start></speech></topic></proceeding></fragment.data><fragment.text><body>'
-      . '<p class="SubDebate-H" xmlns="http://www.w3.org/1999/xhtml"><span>' . $heading . '</span></p>'
-      . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">'
-      . '<span class="MemberSpeech-H" data-value="7">Ms ADA EXAMPLE</span><span class="GeneralBold-H"> (</span>'
-      . '<span class="Electorate-H">Exampleton</span><span class="GeneralBold-H">) (</span>'
-      . '<span class="Time-H">10:24</span><span class="HiddenTime-H">:27</span><span class="GeneralBold-H">):</span> '
-      . $text . '</span></p></body></fragment.text></chamber.xscript></hansard>';
+      .'<topic><speech><talk.start><talker><id>7</id><name>Ms ADA EXAMPLE</name><electorate>Exampleton</electorate>'
+      .'</talker></talk.start></speech></topic></proceeding></fragment.data><fragment.text><body>'
+      .'<p class="SubDebate-H" xmlns="http://www.w3.org/1999/xhtml"><span>'.$heading.'</span></p>'
+      .'<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">'
+      .'<span class="MemberSpeech-H" data-value="7">Ms ADA EXAMPLE</span><span class="GeneralBold-H"> (</span>'
+      .'<span class="Electorate-H">Exampleton</span><span class="GeneralBold-H">) (</span>'
+      .'<span class="Time-H">10:24</span><span class="HiddenTime-H">:27</span><span class="GeneralBold-H">):</span> '
+      .$text.'</span></p></body></fragment.text></chamber.xscript></hansard>';
 }
 
 /**
  * Saves a day like fetch-nsw.rb does, with a topic for each fragment.
  *
- * @param string $directory
- *   Where to save it.
- * @param array<string, string> $fragments
- *   Each topic's id and fragment.
+ * @param  string  $directory
+ *                             Where to save it.
+ * @param  array<string, string>  $fragments
+ *                                            Each topic's id and fragment.
  */
-function nsw_loader_save_day(string $directory, array $fragments): void {
-    File::ensureDirectoryExists($directory . '/fragments');
-    File::put($directory . '/event.json', json_encode([
+function nsw_loader_save_day(string $directory, array $fragments): void
+{
+    File::ensureDirectoryExists($directory.'/fragments');
+    File::put($directory.'/event.json', json_encode([
         'date' => NSW_LOADER_DATE,
         'Chamber' => 'Legislative Assembly',
         'PdfDocId' => 'HANSARD-1-20',
@@ -61,16 +63,16 @@ function nsw_loader_save_day(string $directory, array $fragments): void {
     ]));
     $topics = '';
     foreach (array_keys($fragments) as $uid) {
-        $topics .= '<topic uid="' . $uid . '"><topicinfo><text>A topic</text></topicinfo></topic>';
+        $topics .= '<topic uid="'.$uid.'"><topicinfo><text>A topic</text></topicinfo></topic>';
     }
-    File::put($directory . '/toc.xml', '<hansard.toc><proceeding><proceedinginfo><text>Bills</text></proceedinginfo>' . $topics . '</proceeding></hansard.toc>');
+    File::put($directory.'/toc.xml', '<hansard.toc><proceeding><proceedinginfo><text>Bills</text></proceedinginfo>'.$topics.'</proceeding></hansard.toc>');
     foreach ($fragments as $uid => $fragment) {
-        File::put($directory . '/fragments/' . $uid . '.xml', $fragment);
+        File::put($directory.'/fragments/'.$uid.'.xml', $fragment);
     }
 }
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/nsw-loader-spec-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/nsw-loader-spec-'.uniqid();
     $this->loader = new NswDayLoader(new HansardRowWriter(new Messages(true), true));
     $this->items = fn (): int => Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->count();
 });
@@ -246,7 +248,7 @@ describe('NswDayLoader::load()', function () {
     describe('when a topic\'s fragment was not saved', function () {
         it('counts it as missing', function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
-            File::delete($this->directory . '/fragments/B.xml');
+            File::delete($this->directory.'/fragments/B.xml');
 
             expect($this->loader->load($this->directory)['missing'])->toBe(1);
         });
@@ -255,16 +257,16 @@ describe('NswDayLoader::load()', function () {
     describe('when a missing topic\'s fragment is saved later', function () {
         beforeEach(function () {
             $this->thirdGid = fn (): string => Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->with('epobject')->get()
-              ->first(fn (Hansard $item): bool => str_contains((string) $item->epobject->body, 'I third.'))->gid;
+                ->first(fn (Hansard $item): bool => str_contains((string) $item->epobject->body, 'I third.'))->gid;
             nsw_loader_save_day($this->directory, [
                 'A' => nsw_loader_fragment('First bill', 'I move.'),
                 'B' => nsw_loader_fragment('Second bill', 'I agree.'),
                 'C' => nsw_loader_fragment('Third bill', 'I third.'),
             ]);
-            File::delete($this->directory . '/fragments/B.xml');
+            File::delete($this->directory.'/fragments/B.xml');
             $this->loader->load($this->directory);
             $this->before = ($this->thirdGid)();
-            File::put($this->directory . '/fragments/B.xml', nsw_loader_fragment('Second bill', 'I agree.'));
+            File::put($this->directory.'/fragments/B.xml', nsw_loader_fragment('Second bill', 'I agree.'));
             $this->loader->load($this->directory);
         });
 
@@ -281,7 +283,7 @@ describe('NswDayLoader::load()', function () {
         beforeEach(function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
             $this->loader->load($this->directory);
-            File::delete($this->directory . '/fragments/B.xml');
+            File::delete($this->directory.'/fragments/B.xml');
             $this->result = $this->loader->load($this->directory);
         });
 
@@ -297,7 +299,7 @@ describe('NswDayLoader::load()', function () {
     describe('when a day fails part way', function () {
         it('changes nothing', function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
-            File::put($this->directory . '/toc.xml', 'not xml');
+            File::put($this->directory.'/toc.xml', 'not xml');
             $connection = Hansard::query()->getConnection();
 
             try {
@@ -323,15 +325,15 @@ describe('NswDay::fromDirectory()', function () {
 
 describe('hansard:load-nsw with two days', function () {
     beforeEach(function () {
-        nsw_loader_save_day($this->directory . '/later', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
-        File::put($this->directory . '/later/event.json', json_encode([
+        nsw_loader_save_day($this->directory.'/later', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+        File::put($this->directory.'/later/event.json', json_encode([
             'date' => '2026-03-12',
-'Chamber' => 'Legislative Council',
-'PdfDocId' => 'HANSARD-2-20',
-'TocDocId' => 'HANSARD-2-10',
-'Uncorrected' => false,
+            'Chamber' => 'Legislative Council',
+            'PdfDocId' => 'HANSARD-2-20',
+            'TocDocId' => 'HANSARD-2-10',
+            'Uncorrected' => false,
         ]));
-        nsw_loader_save_day($this->directory . '/earlier', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+        nsw_loader_save_day($this->directory.'/earlier', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
         $this->exit = Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
     });
 
@@ -359,9 +361,9 @@ describe('hansard:load-nsw with two days', function () {
 describe('hansard:load-nsw', function () {
     describe('with a folder it cannot read beside a good day', function () {
         beforeEach(function () {
-            nsw_loader_save_day($this->directory . '/good', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
-            File::ensureDirectoryExists($this->directory . '/bad');
-            File::put($this->directory . '/bad/event.json', 'not json');
+            nsw_loader_save_day($this->directory.'/good', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            File::ensureDirectoryExists($this->directory.'/bad');
+            File::put($this->directory.'/bad/event.json', 'not json');
             $this->exit = Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
         });
 
@@ -382,6 +384,7 @@ describe('hansard:state-days', function () {
         $rows = Hansard::onDay(NswChamber::LegislativeAssembly->major(), NSW_LOADER_DATE);
         $inventory = function () {
             expect(Artisan::call('hansard:state-days', ['state' => 'nsw']))->toBe(0);
+
             return json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
         };
         expect($inventory())->toBe(['assembly' => [NSW_LOADER_DATE => 'refresh'], 'council' => []]);
@@ -407,7 +410,7 @@ describe('hansard:load-nsw and import errors', function () {
 
     describe('with a day that fails', function () {
         it('records the error for that day', function () {
-            File::put($this->directory . '/toc.xml', 'not xml');
+            File::put($this->directory.'/toc.xml', 'not xml');
             Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
 
             expect(($this->errors)())->toBe(1);

@@ -5,7 +5,7 @@
  * Loading a saved Victorian sitting day into the database. The day is made up, with fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -28,36 +28,40 @@ const VIC_LOADER_DATE = '2026-09-24';
 /**
  * A fictional page: a table of contents listing the day's two pages, and some Hansard.
  */
-function vic_loader_page(string $hansard, string $proof = 'false'): string {
+function vic_loader_page(string $hansard, string $proof = 'false'): string
+{
     $details = '/parliamentary-activity/hansard/hansard-details/';
+
     return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><main>'
-      . '<div id="page-start" data-is-proof="' . $proof . '"></div><table-of-contents><ul>'
-      . '<li><details><summary><h5>Questions without notice</h5></summary><ul>'
-      . '<li><a href="' . $details . 'HANSARD-1-10">Example roads</a></li>'
-      . '<li><a href="' . $details . 'HANSARD-1-11">Example rail</a></li></ul></details></li>'
-      . '</ul></table-of-contents><div class="HpsHansard">' . $hansard . '</div></main></body></html>';
+      .'<div id="page-start" data-is-proof="'.$proof.'"></div><table-of-contents><ul>'
+      .'<li><details><summary><h5>Questions without notice</h5></summary><ul>'
+      .'<li><a href="'.$details.'HANSARD-1-10">Example roads</a></li>'
+      .'<li><a href="'.$details.'HANSARD-1-11">Example rail</a></li></ul></details></li>'
+      .'</ul></table-of-contents><div class="HpsHansard">'.$hansard.'</div></main></body></html>';
 }
 
 /**
  * A speech by a numbered member.
  */
-function vic_loader_speech(int $id, string $name, string $text): string {
-    return '<div data-js-hook="speech-wrapper" id="' . $id . '"><p><span class="HpsNormal"><span class="HpsBy">'
-      . '<a href="/members/' . $id . '" data-speaker-name="' . $name . '">' . $name . ' (Exampleton) (14:03):</a></span> '
-      . $text . '</span></p></div>';
+function vic_loader_speech(int $id, string $name, string $text): string
+{
+    return '<div data-js-hook="speech-wrapper" id="'.$id.'"><p><span class="HpsNormal"><span class="HpsBy">'
+      .'<a href="/members/'.$id.'" data-speaker-name="'.$name.'">'.$name.' (Exampleton) (14:03):</a></span> '
+      .$text.'</span></p></div>';
 }
 
 /**
  * Saves a day like fetch-vic.rb does.
  *
- * @param string $directory
- *   Where to save it.
- * @param array<string, string> $pages
- *   Each page's id and HTML.
+ * @param  string  $directory
+ *                             Where to save it.
+ * @param  array<string, string>  $pages
+ *                                        Each page's id and HTML.
  */
-function vic_loader_save_day(string $directory, array $pages, string $status = 'Final'): void {
-    File::ensureDirectoryExists($directory . '/pages');
-    File::put($directory . '/event.json', json_encode([
+function vic_loader_save_day(string $directory, array $pages, string $status = 'Final'): void
+{
+    File::ensureDirectoryExists($directory.'/pages');
+    File::put($directory.'/event.json', json_encode([
         'id' => 'HANSARD-1-99',
         'title' => '24 September 2026',
         'house' => 10,
@@ -71,15 +75,15 @@ function vic_loader_save_day(string $directory, array $pages, string $status = '
 }
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/vic-loader-spec-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/vic-loader-spec-'.uniqid();
     $this->loader = new VicDayLoader(new HansardRowWriter(new Messages(true), true));
     $this->items = fn () => Hansard::onDay(VicChamber::LegislativeAssembly->major(), VIC_LOADER_DATE)->orderBy('hpos')->get();
     $this->first = vic_loader_page('<p><span class="HpsProceedingHeading">Questions without notice</span></p>'
-      . '<p><span class="HpsSubjectHeading">Example roads</span></p>'
-      . vic_loader_speech(9001, 'Pat PLACEHOLDER', 'My question is to the minister.')
-      . '<div data-js-hook="speech-wrapper" id="69"><p><span class="HpsNormal"><span class="HpsBy"><a href="/members/69">The SPEAKER:</a></span> Order!</span></p></div>');
+      .'<p><span class="HpsSubjectHeading">Example roads</span></p>'
+      .vic_loader_speech(9001, 'Pat PLACEHOLDER', 'My question is to the minister.')
+      .'<div data-js-hook="speech-wrapper" id="69"><p><span class="HpsNormal"><span class="HpsBy"><a href="/members/69">The SPEAKER:</a></span> Order!</span></p></div>');
     $this->second = vic_loader_page('<p><span class="HpsSubjectHeading">Example rail</span></p>'
-      . '<p><span class="HpsBold">Pat PLACEHOLDER</span> (Exampleton) (14:10): I move:</p>');
+      .'<p><span class="HpsBold">Pat PLACEHOLDER</span> (Exampleton) (14:10): I move:</p>');
 });
 
 afterEach(function () {
@@ -107,7 +111,7 @@ describe('VicDayLoader::load()', function () {
 
         it('makes a member row for a new speaker', function () {
             expect(Member::find(4090011)?->only(['house', 'person_id', 'first_name', 'last_name', 'constituency']))
-              ->toBe(['house' => 5, 'person_id' => 4009001, 'first_name' => 'Pat', 'last_name' => 'Placeholder', 'constituency' => 'Exampleton']);
+                ->toBe(['house' => 5, 'person_id' => 4009001, 'first_name' => 'Pat', 'last_name' => 'Placeholder', 'constituency' => 'Exampleton']);
         });
 
         it('reports a speaker not in the files', function () {
@@ -162,7 +166,7 @@ describe('VicDayLoader::load()', function () {
         beforeEach(function () {
             vic_loader_save_day($this->directory, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
             $this->loader->load($this->directory);
-            File::delete($this->directory . '/pages/HANSARD-1-11.html.gz');
+            File::delete($this->directory.'/pages/HANSARD-1-11.html.gz');
             $this->result = $this->loader->load($this->directory);
         });
 
@@ -181,7 +185,7 @@ describe('VicDayLoader::load()', function () {
             $this->loader->load($this->directory);
             $only = str_replace('<li><a href="/parliamentary-activity/hansard/hansard-details/HANSARD-1-11">Example rail</a></li>', '', $this->first);
             vic_loader_save_day($this->directory, ['HANSARD-1-10' => $only]);
-            File::delete($this->directory . '/pages/HANSARD-1-11.html.gz');
+            File::delete($this->directory.'/pages/HANSARD-1-11.html.gz');
             $this->result = $this->loader->load($this->directory);
         });
 
@@ -193,11 +197,11 @@ describe('VicDayLoader::load()', function () {
 
 describe('hansard:load-vic', function () {
     beforeEach(function () {
-        vic_loader_save_day($this->directory . '/vic_legislative_assembly_debates/' . VIC_LOADER_DATE, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
-        File::ensureDirectoryExists($this->directory . '/nsw_legislative_assembly_debates/2026-03-05');
-        File::put($this->directory . '/nsw_legislative_assembly_debates/2026-03-05/event.json', json_encode(['date' => '2026-03-05', 'Chamber' => 'Legislative Assembly']));
-        File::ensureDirectoryExists($this->directory . '/sa_house_of_assembly_debates/2026-11-26');
-        File::put($this->directory . '/sa_house_of_assembly_debates/2026-11-26/event.json', json_encode(['date' => '2026-11-26', 'houseCode' => 'lh']));
+        vic_loader_save_day($this->directory.'/vic_legislative_assembly_debates/'.VIC_LOADER_DATE, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
+        File::ensureDirectoryExists($this->directory.'/nsw_legislative_assembly_debates/2026-03-05');
+        File::put($this->directory.'/nsw_legislative_assembly_debates/2026-03-05/event.json', json_encode(['date' => '2026-03-05', 'Chamber' => 'Legislative Assembly']));
+        File::ensureDirectoryExists($this->directory.'/sa_house_of_assembly_debates/2026-11-26');
+        File::put($this->directory.'/sa_house_of_assembly_debates/2026-11-26/event.json', json_encode(['date' => '2026-11-26', 'houseCode' => 'lh']));
         $this->exit = Artisan::call('hansard:load-vic', ['paths' => [$this->directory]]);
     });
 
@@ -206,7 +210,7 @@ describe('hansard:load-vic', function () {
     });
 
     it('says which day it is loading', function () {
-        expect(Artisan::output())->toContain('Loading ' . VIC_LOADER_DATE);
+        expect(Artisan::output())->toContain('Loading '.VIC_LOADER_DATE);
     });
 
     it('leaves other states\' days alone', function () {
@@ -216,7 +220,7 @@ describe('hansard:load-vic', function () {
 
 describe('hansard:load-vic and import errors', function () {
     beforeEach(function () {
-        $this->day = $this->directory . '/vic_legislative_assembly_debates/' . VIC_LOADER_DATE;
+        $this->day = $this->directory.'/vic_legislative_assembly_debates/'.VIC_LOADER_DATE;
         $this->errors = fn (): int => ImportError::where('hdate', VIC_LOADER_DATE)->where('major', VicChamber::LegislativeAssembly->major())->where('source', 'loader')->count();
     });
 
